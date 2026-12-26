@@ -49,6 +49,7 @@ lazy val server = (project in file("server"))
       filters, guice, ehcache
     ),
     dependencyOverrides ++= Settings.securityOverrides,
+    excludeDependencies ++= Settings.unusedDependencies,
     // connect to the client project
     scalaJSProjects := clients,
     pipelineStages in Assets := Seq(scalaJSPipeline),

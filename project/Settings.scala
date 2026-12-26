@@ -99,6 +99,21 @@ object Settings {
     "net.sf.ehcache"                 % "ehcache"                 % "2.10.9.2"
   )
 
+  /**
+    * Transitive dependencies left out of the server. Only Silhouette's JWT authenticators use them, and the
+    * server uses CookieAuthenticator. Remove the matching rules here before switching to a JWT authenticator.
+    */
+  val unusedDependencies = Seq(
+    SbtExclusionRule("com.atlassian.jwt", "jwt-api"),
+    SbtExclusionRule("com.atlassian.jwt", "jwt-core"),
+    SbtExclusionRule("com.nimbusds", "nimbus-jose-jwt"),
+    SbtExclusionRule("net.minidev", "json-smart"),
+    SbtExclusionRule("net.minidev", "accessors-smart"),
+    SbtExclusionRule("org.bouncycastle", "bcprov-jdk15on"),
+    SbtExclusionRule("org.bouncycastle", "bcpkix-jdk15on"),
+    SbtExclusionRule("commons-io", "commons-io")
+  )
+
   /** Dependencies only used by the JS project (note the use of %%% instead of %%) */
   val scalajsDependencies = Def.setting(
     Seq(
