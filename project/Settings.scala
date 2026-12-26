@@ -87,16 +87,21 @@ object Settings {
   /** Fixed versions of vulnerable transitive dependencies of the server */
   val securityOverrides = Set(
     "ch.qos.logback"                 % "logback-core"            % "1.2.13",
-    "com.typesafe.akka"              %% "akka-actor"             % "2.5.16",
-    "com.typesafe.akka"              %% "akka-stream"            % "2.5.16",
-    "com.typesafe.akka"              %% "akka-slf4j"             % "2.5.16",
+    "com.typesafe.akka"              %% "akka-actor"             % "2.5.26",
+    "com.typesafe.akka"              %% "akka-stream"            % "2.5.26",
+    "com.typesafe.akka"              %% "akka-slf4j"             % "2.5.26",
     "com.fasterxml.jackson.core"     % "jackson-annotations"     % "2.18.13",
     "com.fasterxml.jackson.core"     % "jackson-core"            % "2.18.13",
     "com.fasterxml.jackson.core"     % "jackson-databind"        % "2.18.13",
     "com.fasterxml.jackson.datatype" % "jackson-datatype-jdk8"   % "2.18.13",
     "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % "2.18.13",
     "org.reactivestreams"            % "reactive-streams"        % "1.0.2",
-    "net.sf.ehcache"                 % "ehcache"                 % "2.10.9.2"
+    "net.sf.ehcache"                 % "ehcache"                 % "2.10.9.2",
+    "com.google.guava"               % "guava"                   % "33.7.2-jre",
+    // Silhouette asks for older ones than the Play plugin
+    "com.typesafe.play"              %% "play-ws"                % "2.6.25",
+    "com.typesafe.play"              %% "play-ahc-ws"            % "2.6.25",
+    "com.typesafe.play"              %% "play-openid"            % "2.6.25"
   )
 
   /**
