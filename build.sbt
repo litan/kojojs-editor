@@ -57,6 +57,13 @@ lazy val server = (project in file("server"))
     // compress CSS
     LessKeys.compress in Assets := true,
     scriptClasspath := Seq("../config/") ++ scriptClasspath.value,
+    // ehcache carries a management agent with its own old Jetty and Jackson. The server doesn't use it.
+    scriptClasspathOrdering := scriptClasspathOrdering.value.map {
+      case (jar, path) if jar.getName.startsWith("ehcache-2") =>
+        val stripped = path.stripSuffix(".jar") + "-stripped.jar"
+        StripJar(jar, "rest-management-private-classpath/", target.value / "stripped" / file(stripped).getName) -> stripped
+      case other => other
+    },
     mappings in Universal := (mappings in Universal).value.filter {
       case (file, fileName) => !fileName.endsWith("local.conf")
     },
