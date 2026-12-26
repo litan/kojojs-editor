@@ -66,7 +66,7 @@ object Settings {
       "ch.qos.logback"        % "logback-classic"                  % "1.2.13",
       "net.logstash.logback"  % "logstash-logback-encoder"         % "4.11",
       "com.h2database"        % "h2"                               % "1.4.195",
-      "org.postgresql"        % "postgresql"                       % "9.4-1206-jdbc41",
+      "org.postgresql"        % "postgresql"                       % "42.7.15",
       "com.mohiva"            %% "play-silhouette"                 % versions.silhouette,
       "com.mohiva"            %% "play-silhouette-password-bcrypt" % versions.silhouette,
       "com.mohiva"            %% "play-silhouette-persistence"     % versions.silhouette,
