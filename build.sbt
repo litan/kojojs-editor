@@ -48,6 +48,7 @@ lazy val server = (project in file("server"))
     libraryDependencies ++= Settings.sharedDependencies.value ++ Settings.jvmDependencies.value ++ Seq(
       filters, guice, ehcache
     ),
+    dependencyOverrides ++= Settings.securityOverrides,
     // connect to the client project
     scalaJSProjects := clients,
     pipelineStages in Assets := Seq(scalaJSPipeline),

@@ -63,7 +63,7 @@ object Settings {
     Seq(
       "com.typesafe.slick"    %% "slick"                           % versions.slick,
       "com.typesafe.slick"    %% "slick-hikaricp"                  % versions.slick,
-      "ch.qos.logback"        % "logback-classic"                  % "1.2.3",
+      "ch.qos.logback"        % "logback-classic"                  % "1.2.13",
       "net.logstash.logback"  % "logstash-logback-encoder"         % "4.11",
       "com.h2database"        % "h2"                               % "1.4.195",
       "org.postgresql"        % "postgresql"                       % "9.4-1206-jdbc41",
@@ -83,6 +83,21 @@ object Settings {
       "org.webjars"           % "Semantic-UI"                      % versions.semantic % Provided
       //"org.webjars"        % "ace"                              % versions.ace % Provided
     ))
+
+  /** Fixed versions of vulnerable transitive dependencies of the server */
+  val securityOverrides = Set(
+    "ch.qos.logback"                 % "logback-core"            % "1.2.13",
+    "com.typesafe.akka"              %% "akka-actor"             % "2.5.16",
+    "com.typesafe.akka"              %% "akka-stream"            % "2.5.16",
+    "com.typesafe.akka"              %% "akka-slf4j"             % "2.5.16",
+    "com.fasterxml.jackson.core"     % "jackson-annotations"     % "2.18.13",
+    "com.fasterxml.jackson.core"     % "jackson-core"            % "2.18.13",
+    "com.fasterxml.jackson.core"     % "jackson-databind"        % "2.18.13",
+    "com.fasterxml.jackson.datatype" % "jackson-datatype-jdk8"   % "2.18.13",
+    "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % "2.18.13",
+    "org.reactivestreams"            % "reactive-streams"        % "1.0.2",
+    "net.sf.ehcache"                 % "ehcache"                 % "2.10.9.2"
+  )
 
   /** Dependencies only used by the JS project (note the use of %%% instead of %%) */
   val scalajsDependencies = Def.setting(
