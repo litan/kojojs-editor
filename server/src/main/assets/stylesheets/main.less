@@ -1,6 +1,20 @@
 @import (inline) "lib/Semantic-UI/semantic.min.css";
 @import "lib/font-awesome/less/font-awesome.less";
 
+// Lato from our own server. The build removes Semantic UI's import from Google Fonts (LocalFonts in project/).
+.lato(@weight, @style) {
+  @font-face {
+    font-family: Lato;
+    font-weight: @weight;
+    font-style: @style;
+    src: url("lato/lato-latin-@{weight}-@{style}.woff2") format("woff2");
+  }
+}
+.lato(400, normal);
+.lato(400, italic);
+.lato(700, normal);
+.lato(700, italic);
+
 @mobile: ~"(max-width: 1280px)";
 
 html,

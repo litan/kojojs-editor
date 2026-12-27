@@ -1,4 +1,5 @@
 import sbtcrossproject.CrossPlugin.autoImport.{crossProject, CrossType}
+import LocalFonts.localFonts
 
 // The Scala versions differ: Play 3 needs 2.13, and the client's libraries are for 2.12
 lazy val shared = crossProject(JSPlatform, JVMPlatform)
@@ -49,7 +50,8 @@ lazy val server = (project in file("server"))
       IO.copy(files)
       files.map(_._2)
     }.taskValue,
-    pipelineStages := Seq(digest, gzip),
+    localFonts := LocalFonts.stage((Assets / target).value / "local-fonts"),
+    pipelineStages := Seq(localFonts, digest, gzip),
     // compress CSS
     Assets / LessKeys.compress := true,
     scriptClasspath := Seq("../config/") ++ scriptClasspath.value,

@@ -7,12 +7,14 @@
         <meta charset="UTF-8">
         <title>@title</title>
         <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.4/ace.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.4/ext-static_highlight.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.4/mode-scala.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.4/theme-eclipse.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.4/ext-language_tools.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.4/theme-tomorrow_night_eighties.js"></script>
+        <script src=@routes.Assets.versioned("javascript/ace/ace.js")></script>
+        <script src=@routes.Assets.versioned("javascript/ace/ext-static_highlight.js")></script>
+        <script src=@routes.Assets.versioned("javascript/ace/mode-scala.js")></script>
+        <script src=@routes.Assets.versioned("javascript/ace/theme-eclipse.js")></script>
+        <script src=@routes.Assets.versioned("javascript/ace/ext-language_tools.js")></script>
+        <script src=@routes.Assets.versioned("javascript/ace/theme-tomorrow_night_eighties.js")></script>
+        <script src=@routes.Assets.versioned("javascript/ace/ext-searchbox.js")></script>
+        <script>ace.config.set("basePath", "/assets/javascript/ace");</script>
         <script src=@routes.Assets.versioned("javascript/gzip.js")></script>
         <script src=@routes.Assets.versioned("javascript/mousetrap.js")></script>
         <link rel="stylesheet" media="screen" href=@routes.Assets.versioned("stylesheets/main.min.css") >
@@ -28,7 +30,6 @@
         <link rel="apple-touch-icon" sizes="120x120" href=@routes.Assets.versioned("images/favicon-120.png")>
         <link rel="apple-touch-icon" sizes="76x76" href=@routes.Assets.versioned("images/favicon-76.png")>
         <link rel="apple-touch-icon" sizes="152x152" href=@routes.Assets.versioned("images/favicon-152.png")>
-        <link href="https://fonts.googleapis.com/css?family=Raleway:200,300,400,500,700" rel="stylesheet">
         @if(fiddleId.isDefined) {
             <link rel="alternate" type="application/json+oembed"
               href="@config.get[String]("scalafiddle.scalafiddleURL")/oembedstatic.json?url=@helper.urlEncode(config.get[String]("scalafiddle.scalafiddleURL")+"/sf/"+fiddleId.get)">
