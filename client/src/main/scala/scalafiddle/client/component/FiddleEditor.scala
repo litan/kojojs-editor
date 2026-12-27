@@ -40,6 +40,7 @@ object FiddleEditor {
   case class State(
       outputData: OutputData,
       status: CompilerStatus,
+      compilingSince: Double = 0,
       showTemplate: Boolean = false,
       preCode: List[String] = Nil,
       mainCode: List[String] = Nil,
@@ -137,7 +138,7 @@ object FiddleEditor {
               case data: CompilerData =>
                 def allowFullScreen = VdomAttr("allowFullScreen")
                 div(cls := "output")(
-                  div(cls := "label", state.status.show),
+                  CompileStatus(state.status, state.compilingSince),
                   iframe.ref(setCodeFrame)(
                     id := "resultframe",
                     onLoad ==> frameLoaded,
@@ -555,6 +556,8 @@ object FiddleEditor {
       data() match {
         case compilerData: CompilerData =>
           clearResult()
+          if (compilerData.status == CompilerStatus.Compiling)
+            $.modState(s => s.copy(compilingSince = js.Date.now())).runNow()
 
           // show error messages, if any
           editor.clearAnnotations()
