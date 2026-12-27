@@ -102,7 +102,7 @@ class Persistence @Inject()(config: Configuration) extends Actor with ActorLoggi
                              user)
       runAndReply(dal.insertFiddle(newFiddle))(r => Success(FiddleId(id, 0))) pipeTo sender()
 
-    case ForkFiddle(fiddle, id, version, user) =>
+    case ForkFiddle(fiddle, parentId, version, user) =>
       val id = createId
       val newFiddle = Fiddle(id,
                              0,
@@ -112,7 +112,7 @@ class Persistence @Inject()(config: Configuration) extends Actor with ActorLoggi
                              fiddle.libraries.map(Library.stringify).toList,
                              fiddle.scalaVersion,
                              user,
-                             Some(s"$id/$version"))
+                             Some(s"$parentId/$version"))
       runAndReply(dal.insertFiddle(newFiddle))(r => Success(FiddleId(id, 0))) pipeTo sender()
 
     case FindFiddle(id, version) =>
