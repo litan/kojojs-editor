@@ -63,10 +63,10 @@ object Settings {
     Seq(
       "com.typesafe.slick"    %% "slick"                           % versions.slick,
       "com.typesafe.slick"    %% "slick-hikaricp"                  % versions.slick,
-      "ch.qos.logback"        % "logback-classic"                  % "1.2.3",
+      "ch.qos.logback"        % "logback-classic"                  % "1.2.13",
       "net.logstash.logback"  % "logstash-logback-encoder"         % "4.11",
       "com.h2database"        % "h2"                               % "1.4.195",
-      "org.postgresql"        % "postgresql"                       % "9.4-1206-jdbc41",
+      "org.postgresql"        % "postgresql"                       % "42.7.15",
       "com.mohiva"            %% "play-silhouette"                 % versions.silhouette,
       "com.mohiva"            %% "play-silhouette-password-bcrypt" % versions.silhouette,
       "com.mohiva"            %% "play-silhouette-persistence"     % versions.silhouette,
@@ -83,6 +83,44 @@ object Settings {
       "org.webjars"           % "Semantic-UI"                      % versions.semantic % Provided
       //"org.webjars"        % "ace"                              % versions.ace % Provided
     ))
+
+  /** Fixed versions of vulnerable transitive dependencies of the server */
+  val securityOverrides = Set(
+    "ch.qos.logback"                 % "logback-core"            % "1.2.13",
+    "com.typesafe.akka"              %% "akka-actor"             % "2.5.32",
+    "com.typesafe.akka"              %% "akka-stream"            % "2.5.32",
+    "com.typesafe.akka"              %% "akka-slf4j"             % "2.5.32",
+    "com.typesafe.akka"              %% "akka-http-core"         % "10.1.15",
+    "com.typesafe.akka"              %% "akka-parsing"           % "10.1.15",
+    "org.apache.commons"             % "commons-lang3"           % "3.18.0",
+    "com.fasterxml.jackson.core"     % "jackson-annotations"     % "2.18.13",
+    "com.fasterxml.jackson.core"     % "jackson-core"            % "2.18.13",
+    "com.fasterxml.jackson.core"     % "jackson-databind"        % "2.18.13",
+    "com.fasterxml.jackson.datatype" % "jackson-datatype-jdk8"   % "2.18.13",
+    "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % "2.18.13",
+    "org.reactivestreams"            % "reactive-streams"        % "1.0.2",
+    "net.sf.ehcache"                 % "ehcache"                 % "2.10.9.2",
+    "com.google.guava"               % "guava"                   % "33.7.2-jre",
+    // Silhouette asks for older ones than the Play plugin
+    "com.typesafe.play"              %% "play-ws"                % "2.6.25",
+    "com.typesafe.play"              %% "play-ahc-ws"            % "2.6.25",
+    "com.typesafe.play"              %% "play-openid"            % "2.6.25"
+  )
+
+  /**
+    * Transitive dependencies left out of the server. Only Silhouette's JWT authenticators use them, and the
+    * server uses CookieAuthenticator. Remove the matching rules here before switching to a JWT authenticator.
+    */
+  val unusedDependencies = Seq(
+    SbtExclusionRule("com.atlassian.jwt", "jwt-api"),
+    SbtExclusionRule("com.atlassian.jwt", "jwt-core"),
+    SbtExclusionRule("com.nimbusds", "nimbus-jose-jwt"),
+    SbtExclusionRule("net.minidev", "json-smart"),
+    SbtExclusionRule("net.minidev", "accessors-smart"),
+    SbtExclusionRule("org.bouncycastle", "bcprov-jdk15on"),
+    SbtExclusionRule("org.bouncycastle", "bcpkix-jdk15on"),
+    SbtExclusionRule("commons-io", "commons-io")
+  )
 
   /** Dependencies only used by the JS project (note the use of %%% instead of %%) */
   val scalajsDependencies = Def.setting(
