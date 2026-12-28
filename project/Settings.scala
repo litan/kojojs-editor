@@ -87,9 +87,12 @@ object Settings {
   /** Fixed versions of vulnerable transitive dependencies of the server */
   val securityOverrides = Set(
     "ch.qos.logback"                 % "logback-core"            % "1.2.13",
-    "com.typesafe.akka"              %% "akka-actor"             % "2.5.26",
-    "com.typesafe.akka"              %% "akka-stream"            % "2.5.26",
-    "com.typesafe.akka"              %% "akka-slf4j"             % "2.5.26",
+    "com.typesafe.akka"              %% "akka-actor"             % "2.5.32",
+    "com.typesafe.akka"              %% "akka-stream"            % "2.5.32",
+    "com.typesafe.akka"              %% "akka-slf4j"             % "2.5.32",
+    "com.typesafe.akka"              %% "akka-http-core"         % "10.1.15",
+    "com.typesafe.akka"              %% "akka-parsing"           % "10.1.15",
+    "org.apache.commons"             % "commons-lang3"           % "3.18.0",
     "com.fasterxml.jackson.core"     % "jackson-annotations"     % "2.18.13",
     "com.fasterxml.jackson.core"     % "jackson-core"            % "2.18.13",
     "com.fasterxml.jackson.core"     % "jackson-databind"        % "2.18.13",
