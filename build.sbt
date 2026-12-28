@@ -69,7 +69,10 @@ lazy val server = (project in file("server"))
     },
     mappings in (Compile, packageDoc) := Seq(),
     javaOptions in Universal ++= Seq(
-      "-Dpidfile.path=/dev/null"
+      "-Dpidfile.path=/dev/null",
+      // GitHub's answers at log in can have headers over 8 kB, the limit of Play's HTTP client. Play has no setting for it.
+      // Bülent Başaran found this in October 2026.
+      "-Dplay.shaded.ahc.org.asynchttpclient.httpClientCodecMaxHeaderSize=65536"
     ),
     dockerfile in docker := {
       val appDir: File = stage.value
