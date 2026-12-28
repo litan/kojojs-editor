@@ -35,6 +35,17 @@ object Router extends autowire.Server[Js.Value, Reader, Writer] {
   override def write[R: Writer](r: R)       = writeJs(r)
 }
 
+object Application {
+
+  /** Programs run in the result frame. Keep it apart from the editor's origin, however it is opened.
+    * Windows that a program opens stay in the sandbox too. */
+  val resultFramePolicy = "sandbox allow-scripts allow-popups allow-modals"
+
+  /** JSON that can stand inside a script element: no `<`, and no line separators that end a JavaScript string. */
+  def jsonForScript(json: String): String =
+    json.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+}
+
 class Application @Inject()(
     implicit val config: Configuration,
     env: Environment,
@@ -128,7 +139,7 @@ class Application @Inject()(
     val lang = pageLang
     loadFiddle(fiddleId, version.toInt, source, Some(lang)).map {
       case Success(fd) =>
-        val fdJson = write(fd)
+        val fdJson = Application.jsonForScript(write(fd))
         val page = Ok(views.html.index("Kojo Fiddle", fdJson, if (fiddleId.nonEmpty) Some(s"$fiddleId/$version") else None, messagesJson(lang), editorOptions(lang)))
           .withHeaders(CACHE_CONTROL -> "max-age=3600")
         // remember an explicit ?lang= in the language cookie
@@ -225,7 +236,8 @@ class Application @Inject()(
   }
 
   def resultFrame = Action { request =>
-    Ok(views.html.resultframe()).withHeaders(CACHE_CONTROL -> "max-age=3600")
+    Ok(views.html.resultframe())
+      .withHeaders(CACHE_CONTROL -> "max-age=3600", "Content-Security-Policy" -> Application.resultFramePolicy)
   }
 
   val loginProviders = config.get[Seq[String]]("scalafiddle.loginProviders").map(AllLoginProviders.providers)
