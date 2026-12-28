@@ -21,6 +21,13 @@ object FiddleEditor {
   private var editorRef: dom.raw.HTMLDivElement    = _
   private var resultRef: dom.raw.HTMLIFrameElement = _
 
+  // A frame with its own origin needs permission to play sound after a click in the editor.
+  // Set here since this React version drops the attribute. Takes effect when the frame reloads, before each run.
+  private def setCodeFrame(frame: dom.raw.HTMLIFrameElement): Unit = {
+    resultRef = frame
+    if (frame != null) frame.setAttribute("allow", "autoplay *; fullscreen *; gamepad *")
+  }
+
   case class EditorBinding(name: String, keys: String, action: () => Any)
 
   case class Props(data: ModelProxy[FiddleData],
@@ -131,7 +138,7 @@ object FiddleEditor {
                 def allowFullScreen = VdomAttr("allowFullScreen")
                 div(cls := "output")(
                   div(cls := "label", state.status.show),
-                  iframe.ref(resultRef = _)(
+                  iframe.ref(setCodeFrame)(
                     id := "resultframe",
                     onLoad ==> frameLoaded,
                     VdomAttr[String]("data-frameid") := "frame-code",
@@ -141,7 +148,8 @@ object FiddleEditor {
                     scrolling := "no",
                     overflow := "hidden",
                     allowFullScreen := "true",
-                    sandbox := "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals",
+                    // no allow-same-origin: programs by others must not reach the editor or its session
+                    sandbox := "allow-scripts allow-popups allow-modals",
                     src := s"/resultframe?theme=light"
                   )
                 )
@@ -198,7 +206,7 @@ object FiddleEditor {
                     width := "0%",
                     height := "0%",
                     frameBorder := "0",
-                    sandbox := "allow-scripts allow-popups allow-popups-to-escape-sandbox",
+                    sandbox := "allow-scripts allow-popups",
                     src := s"/resultframe?theme=light"
                   )
                 )
