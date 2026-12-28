@@ -38,7 +38,10 @@
                                     // with "ScalaFiddle is not defined".
                                     eval(msg.data + "\n;if (typeof ScalaFiddle !== 'undefined') { var sf = ScalaFiddle; if(typeof sf === 'function') { if(typeof sf().main === 'function') sf().main() } else if(typeof sf.main === 'function') sf.main() }");
                                 } catch (ex) {
-                                    result.insertAdjacentHTML('beforeend', '<pre class="error">ERROR: ' + ex.message + '</pre>')
+                                    var error = document.createElement("pre");
+                                    error.className = "error";
+                                    error.textContent = "ERROR: " + ex.message;
+                                    result.appendChild(error);
                                 } finally {
                                     e.source.postMessage("evalCompleted", "*");
                                 }

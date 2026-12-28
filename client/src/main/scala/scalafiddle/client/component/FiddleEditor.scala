@@ -274,6 +274,10 @@ object FiddleEditor {
       }
     }
 
+    /** The frame shows it as HTML, and messages from the compiler are full of types like `List[<error>]` */
+    def errorHtml(text: String): String =
+      s"""<pre class="error">${text.replace("&", "&amp;").replace("<", "&lt;")}</pre>"""
+
     def sendFrameCmd(cmd: String, data: String = "") = {
       val msg = js.Dynamic.literal(cmd = cmd, data = data)
       if (frameReady) {
@@ -573,14 +577,14 @@ object FiddleEditor {
 
             // update after a short delay, to allow DOM to update in case the code is slow to complete
             js.timers.setTimeout(50) {
-              sendFrameCmd("print", s"""<pre class="error">$allErrors</pre>""")
+              sendFrameCmd("print", errorHtml(allErrors))
             }
 
           }
 
           compilerData.errorMessage.foreach { error =>
             js.timers.setTimeout(50) {
-              sendFrameCmd("print", s"""<pre class="error">$error</pre>""")
+              sendFrameCmd("print", errorHtml(error))
             }
           }
 
