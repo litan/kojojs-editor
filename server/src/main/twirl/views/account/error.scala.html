@@ -1,0 +1,3 @@
+@(error: Option[String])(implicit messages: Messages)
+@import scalafiddle.server.accounts.Names
+@for(key <- error) {<p class="error" role="alert">@messages(key, Names.MinName, Names.MaxName, Names.MinPassword, Names.MaxPassword)</p>}

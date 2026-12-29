@@ -1,0 +1,33 @@
+@import scalafiddle.server.accounts.{AccountService, Names}
+@import scalafiddle.server.models.User
+@(user: User, hasPassword: Boolean, isAdmin: Boolean, error: Option[String], done: Option[String])(implicit messages: Messages)
+@views.html.account.error(error)
+@for(key <- done) {<p class="done" role="status">@messages(key)</p>}
+<p>@messages("account.loggedInAs") <strong>@user.name.getOrElse("")</strong></p>
+<p><a class="button" href="@controllers.routes.Application.signOut">@messages("account.signOut")</a>
+@if(isAdmin) {<a class="button" href="@controllers.routes.AccountController.admin(None)">@messages("account.admin")</a>}</p>
+@if(hasPassword) {
+    <h2>@messages("account.changePassword")</h2>
+    <form method="post" action="@controllers.routes.AccountController.changePassword">
+        <input type="hidden" name="username" value="@user.name.getOrElse("")" autocomplete="username">
+        <label for="current">@messages("account.currentPassword")</label>
+        <input id="current" name="current" type="password" autocomplete="current-password" required>
+        <label for="password">@messages("account.newPassword")</label>
+        <p class="hint" id="password-hint">@messages("account.passwordRule", Names.MinPassword)</p>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="@Names.MinPassword" maxlength="@Names.MaxPassword" aria-describedby="password-hint" required>
+        <label for="again">@messages("account.again")</label>
+        <input id="again" name="again" type="password" autocomplete="new-password" required>
+        <button>@messages("account.changePassword")</button>
+    </form>
+}
+<h2>@messages("account.delete")</h2>
+<p>@messages("account.deleteExplained")</p>
+<form method="post" action="@controllers.routes.AccountController.delete">
+    @if(hasPassword) {
+        <label for="delete-current">@messages("account.password")</label>
+        <input id="delete-current" name="current" type="password" autocomplete="current-password" required>
+    }
+    <label class="check"><input type="checkbox" name="sure" value="yes" required> @messages("account.sure")</label>
+    <button class="danger">@messages("account.delete")</button>
+</form>
+<p class="hint">@messages("account.id") <code>@AccountService.adminId(user)</code></p>

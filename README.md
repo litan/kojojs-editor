@@ -38,6 +38,20 @@ sbt server/universal:packageBin
 
 gives `server/target/universal/server-<version>.zip`, with a start script in `bin`. [docs/DEPLOY.md](docs/DEPLOY.md) describes how to run all of iKojo on a server.
 
+## Accounts with a user name and a password
+
+Off by default. They are for users without a GitHub account, such as children: a made up name and a password, nothing else.
+
+1. Run `server/src/main/resources/accounts.sql` in the database. It adds one table and changes no other
+2. Use https, and set `silhouette.authenticator.secureCookie = true` and keys of your own in `silhouette.authenticator.signer.key` and `crypter.key`. Without them the accounts stay off
+3. Behind a proxy, set `play.http.forwarded.trustedProxies` to the proxy only. Otherwise visitors can choose which address the limits count
+4. Set `scalafiddle.accounts.enabled = true`, and `contact` and `responsible` for the page about what is stored. The other settings are explained in `application.conf`
+
+With accounts on, the page `/account` has log in, a new password, and "Remove everything", which removes the account and its programs for good. That also works for those who log in with GitHub.
+Those who are named in `scalafiddle.accounts.admins` get `/account/admin`, where they can search for accounts, set a temporary password, close an account or remove it. Your own id is at the bottom of `/account`.
+There is no mail, so a forgotten password can only be replaced by an administrator.
+An account with a password that has not been used for 400 days is removed, together with its programs.
+
 ## Find your way
 
 - `server`: the Play server. Settings in `server/src/main/resources/application.conf` and `silhouette.conf`, the pages in `server/src/main/twirl/views`

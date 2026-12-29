@@ -1,0 +1,22 @@
+@(title: String)(content: Html)(implicit messages: Messages)
+<!DOCTYPE html>
+<html lang="@messages.lang.code">
+    <head>
+        <meta charset="UTF-8">
+        <title>@messages(title) - iKojo</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="@controllers.routes.Assets.versioned("stylesheets/account.css")">
+        <link rel="icon" href="@controllers.routes.Assets.versioned("images/favicon.ico")">
+    </head>
+    <body>
+        <header><a href="/"><img src="/assets/images/scalafiddle-logo.png" alt="iKojo"></a></header>
+        <main>
+            <h1>@messages(title)</h1>
+            @content
+        </main>
+        <footer>
+            <a href="/">@messages("account.toEditor")</a>
+            <a href="@controllers.routes.AccountController.info">@messages("account.info")</a>
+        </footer>
+    </body>
+</html>

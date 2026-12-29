@@ -1,0 +1,15 @@
+@import scalafiddle.server.accounts.Names
+@(error: Option[String], name: String)(implicit messages: Messages)
+@views.html.account.error(error)
+<form method="post" action="@controllers.routes.AccountController.create">
+    <label for="username">@messages("account.name")</label>
+    <p class="hint" id="name-hint"><strong>@messages("account.nameIsPublic")</strong> @messages("account.nameRule", Names.MinName, Names.MaxName)</p>
+    <input id="username" name="username" value="@name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="@Names.MaxName" aria-describedby="name-hint" required>
+    <label for="password">@messages("account.password")</label>
+    <p class="hint" id="password-hint">@messages("account.passwordRule", Names.MinPassword)</p>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="@Names.MinPassword" maxlength="@Names.MaxPassword" aria-describedby="password-hint" required>
+    <label for="again">@messages("account.again")</label>
+    <input id="again" name="again" type="password" autocomplete="new-password" required>
+    <button class="main">@messages("account.create")</button>
+</form>
+<p>@messages("account.publicPrograms") <a href="@controllers.routes.AccountController.info">@messages("account.info")</a></p>

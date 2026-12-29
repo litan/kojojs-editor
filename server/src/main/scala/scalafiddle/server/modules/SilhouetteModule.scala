@@ -24,6 +24,7 @@ import play.silhouette.impl.util._
 
 import scala.concurrent.ExecutionContext
 import scalafiddle.server.Persistence
+import scalafiddle.server.accounts.{AccountService, AccountSettings}
 import scalafiddle.server.models.services.{UserService, UserServiceImpl}
 import scalafiddle.server.utils.auth.DefaultEnv
 
@@ -45,7 +46,11 @@ class SilhouetteModule extends AbstractModule with ScalaModule with PekkoGuiceSu
     bind[EventBus].toInstance(EventBus())
     bind[Clock].toInstance(Clock())
     bindActor[Persistence]("persistence")
+    bind[AccountService].asEagerSingleton()
   }
+
+  @Provides
+  def provideAccountSettings(configuration: Configuration): AccountSettings = AccountSettings(configuration)
 
   @Provides
   def provideIDGenerator()(implicit ec: ExecutionContext): IDGenerator = new SecureRandomIDGenerator()

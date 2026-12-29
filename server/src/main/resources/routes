@@ -16,6 +16,17 @@ GET     /libraries/:scalaVersion          controllers.Application.libraryListing
 GET     /oembed.json                      controllers.Application.oembed(url, maxwidth: Option[Int], maxheight: Option[Int], format: Option[String])
 GET     /oembedstatic.json                controllers.Application.oembedStatic(url, maxwidth: Option[Int], maxheight: Option[Int], format: Option[String])
 
+# Accounts with user name and password (scalafiddle.accounts), not found when they are off
+GET     /account                          controllers.AccountController.show
+GET     /account/new                      controllers.AccountController.createForm
+POST    /account/new                      controllers.AccountController.create
+POST    /account/login                    controllers.AccountController.logIn
+POST    /account/password                 controllers.AccountController.changePassword
+POST    /account/delete                   controllers.AccountController.delete
+GET     /account/info                     controllers.AccountController.info
+GET     /account/admin                    controllers.AccountController.admin(q: Option[String])
+POST    /account/admin/:action            controllers.AccountController.adminAction(action)
+
 # Map static resources from the /public folder to the /assets URL path
 GET     /assets/fonts/*file               controllers.Assets.at(path="/public/lib/font-awesome/fonts", file)
 GET     /assets/*file                     controllers.Assets.versioned(path="/public", file: Asset)

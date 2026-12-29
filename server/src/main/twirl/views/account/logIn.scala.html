@@ -1,0 +1,16 @@
+@import scalafiddle.shared.LoginProvider
+@(error: Option[String], name: String, others: Seq[LoginProvider])(implicit messages: Messages)
+@views.html.account.error(error)
+<form method="post" action="@controllers.routes.AccountController.logIn">
+    <label for="username">@messages("account.name")</label>
+    <input id="username" name="username" value="@name" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="password">@messages("account.password")</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="main">@messages("account.logIn")</button>
+</form>
+<p>@messages("account.forgotten")</p>
+<h2>@messages("account.noAccount")</h2>
+<p><a class="button" href="@controllers.routes.AccountController.createForm">@messages("account.create")</a></p>
+@for(p <- others) {
+    <p><a class="button" href="@controllers.routes.SocialAuthController.authenticate(p.id)">@messages("account.signInWith", p.name)</a></p>
+}
