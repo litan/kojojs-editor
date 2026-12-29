@@ -97,6 +97,20 @@ class UpdateFiddleSpec extends WordSpec with Matchers with BeforeAndAfterAll {
     }
   }
 
+  "ApiService.fork" should {
+    "give the fork its own id and store the original as its parent" in {
+      val original = save(Some(user("github:owner")))
+      val fork = await(api(Some(user("github:other"))).fork(fiddle("changed code", None), original.id, original.version)) match {
+        case Right(fid) => fid
+        case Left(e)    => fail(e)
+      }
+      fork.id should not be original.id
+      val stored = latestVersion(fork.id)
+      stored.parent shouldBe Some(s"${original.id}/${original.version}")
+      stored.user shouldBe "github:other"
+    }
+  }
+
   "FiddleOwnership.mayUpdate" should {
     "allow the stored owner and anonymous fiddles, and reject everyone else" in {
       FiddleOwnership.mayUpdate("github:owner", "github:owner") shouldBe true
