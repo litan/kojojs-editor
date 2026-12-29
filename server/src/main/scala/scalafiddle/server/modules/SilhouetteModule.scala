@@ -31,7 +31,7 @@ import play.api.mvc.CookieHeaderEncoding
 
 import scalafiddle.server.Persistence
 import scalafiddle.server.models.services.{UserService, UserServiceImpl}
-import scalafiddle.server.utils.auth.DefaultEnv
+import scalafiddle.server.utils.auth.{DefaultEnv, GitHubHeaderProvider}
 
 /**
   * The Guice module which wires all Silhouette dependencies.
@@ -314,7 +314,7 @@ class SilhouetteModule extends AbstractModule with ScalaModule with AkkaGuiceSup
     socialStateHandler: SocialStateHandler,
     configuration: Configuration): GitHubProvider = {
 
-    new GitHubProvider(httpLayer, socialStateHandler, configuration.underlying.as[OAuth2Settings]("silhouette.github"))
+    new GitHubHeaderProvider(httpLayer, socialStateHandler, configuration.underlying.as[OAuth2Settings]("silhouette.github"))
   }
 
   /**
