@@ -42,6 +42,9 @@ Versions are pinned in `package.json` and `package-lock.json`. `node_modules/` i
 | `complete()` | open the completion list |
 | `undo()`, `_view` | for tests and debugging; the Scala side does not use them |
 
+Search and replace are CodeMirror's own panel, at the top of the editor: Ctrl/Cmd-F opens it, Ctrl-H
+(Cmd-Alt-F on macOS) opens it in the replace field, as in Ace, and Escape closes it.
+
 Two decisions worth knowing:
 
 - `Mod-Enter` is removed from CodeMirror's default keymap. `FiddleEditor.scala` binds Ctrl/Cmd-Enter
