@@ -218,6 +218,10 @@ const same = (a, b) => JSON.stringify(a.slice().sort()) === JSON.stringify(b.sli
   await p.keyboard.press("Control+h");
   s4 = await panel();
   check("Ctrl+H from the text opens the panel in the replace field", s4.open && s4.field === "replace", s4);
+  await p.keyboard.press("Escape");
+  await p.evaluate(() => { document.activeElement.blur(); window.m4.find(); });
+  s4 = await panel();
+  check("find() opens the panel with the search field focused", s4.open && s4.field === "search", s4);
 
   check("no page errors", errors.length === 0, errors);
   await b.close();

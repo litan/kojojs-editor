@@ -209,6 +209,8 @@ export function create(el, options) {
     // `name` is the signature, `value` the name to insert.
     setCompleter: (f) => { completer = f; },
     complete: () => startCompletion(view),
+    // The search panel, for a button on the page: not everyone knows about Ctrl-F.
+    find: () => { openSearchPanel(view); },
     undo: () => undo(view),
     // for tests and debugging; the Scala side does not use it
     _view: view

@@ -117,7 +117,10 @@ object FiddleEditor {
               Messages("ui.update")).when(showUpdate),
             div(cls := "ui basic button", onClick --> props.dispatch(ForkFiddle(reconstructSource(state))))(
               Icon.codeFork,
-              Messages("ui.fork")).when(fiddleHasId)
+              Messages("ui.fork")).when(fiddleHasId),
+            div(cls := "ui basic button", title := Messages("ui.findHint"), onClick --> Callback(editor.find()))(
+              Icon.search,
+              Messages("ui.find"))
           ),
           div(cls := "right")(
             div(cls := "ui basic button")(
