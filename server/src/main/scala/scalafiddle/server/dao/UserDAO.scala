@@ -1,6 +1,6 @@
 package scalafiddle.server.dao
 
-import com.mohiva.play.silhouette.api.LoginInfo
+import play.silhouette.api.LoginInfo
 
 import scalafiddle.server.models.User
 

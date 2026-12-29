@@ -6,11 +6,10 @@ import java.nio.charset.StandardCharsets
 import java.util.zip.GZIPInputStream
 import javax.inject.{Inject, Named}
 
-import akka.actor._
-import akka.pattern.ask
-import akka.util.Timeout
-import com.mohiva.play.silhouette.api.{LogoutEvent, Silhouette}
-import kamon.Kamon
+import org.apache.pekko.actor._
+import org.apache.pekko.pattern.ask
+import org.apache.pekko.util.Timeout
+import play.silhouette.api.{LogoutEvent, Silhouette}
 import play.api.i18n.Lang
 import play.api.libs.json.Json
 import play.api.mvc._
@@ -18,21 +17,20 @@ import play.api.{Configuration, Environment, Logger, Mode}
 import slick.basic.DatabaseConfig
 import slick.jdbc.JdbcProfile
 import slick.jdbc.meta.MTable
-import upickle.default._
-import upickle.{Js, json}
 
 import scala.concurrent.duration._
 import scala.concurrent.{Await, ExecutionContext, Future}
 import scala.util.{Failure, Success, Try}
 import scalafiddle.server._
+import scalafiddle.server.JsonFormats._
 import scalafiddle.server.dao.{Fiddle, FiddleDAL}
 import scalafiddle.server.models.User
 import scalafiddle.server.utils.auth.{AllLoginProviders, DefaultEnv}
 import scalafiddle.shared.{Api, FiddleData, Library, UserInfo}
 
-object Router extends autowire.Server[Js.Value, Reader, Writer] {
-  override def read[R: Reader](p: Js.Value) = readJs[R](p)
-  override def write[R: Writer](r: R)       = writeJs(r)
+object Router extends autowire.Server[ujson.Value, Reader, Writer] {
+  override def read[R: Reader](p: ujson.Value) = scalafiddle.server.JsonFormats.read[R](p)
+  override def write[R: Writer](r: R)          = writeJs(r)
 }
 
 object Application {
@@ -60,10 +58,7 @@ class Application @Inject()(
   val scalafiddleUrl   = new URL(config.get[String]("scalafiddle.scalafiddleURL"))
   val compilerUrl      = config.get[String]("scalafiddle.compilerURL")
 
-  Kamon.start()
 
-  val indexCounter  = Kamon.metrics.counter("index-load")
-  val fiddleCounter = Kamon.metrics.counter("fiddle-load")
 
   private def libSource = {
     if (libUri.startsWith("file:")) {
@@ -79,10 +74,10 @@ class Application @Inject()(
     }
   }
 
-  val librarian = new Librarian(libSource _)
+  val librarian = new Librarian(() => libSource)
   // refresh libraries every N minutes
-  actorSystem.scheduler.schedule(config.get[Int]("scalafiddle.refreshLibraries").seconds,
-                                 config.get[Int]("scalafiddle.refreshLibraries").seconds)(librarian.refresh())
+  actorSystem.scheduler.scheduleWithFixedDelay(config.get[Int]("scalafiddle.refreshLibraries").seconds,
+                                 config.get[Int]("scalafiddle.refreshLibraries").seconds)(() => librarian.refresh())
   val defaultSource = config.get[String]("scalafiddle.defaultSource")
   val langTurtles   = config.get[Map[String, String]]("scalafiddle.langTurtles")
 
@@ -124,9 +119,7 @@ class Application @Inject()(
 
   def index(fiddleId: String, version: String) = silhouette.UserAwareAction.async { implicit request =>
     if (fiddleId.isEmpty) {
-      indexCounter.increment()
     } else {
-      fiddleCounter.increment()
       persistence ! AddAccess(fiddleId,
                               version.toInt,
                               request.identity.map(_.userID),
@@ -255,10 +248,10 @@ class Application @Inject()(
       // call Autowire route
       Router
         .route[Api](apiService)(
-          autowire.Core.Request(path.split("/"), json.read(b).asInstanceOf[Js.Obj].value.toMap)
+          autowire.Core.Request(path.split("/"), ujson.read(b).obj.toMap)
         )
         .map(buffer => {
-          val data = json.write(buffer)
+          val data = ujson.write(buffer)
           Ok(data)
         })
     }
@@ -334,7 +327,7 @@ class Application @Inject()(
                              |<script async src="$scriptUrl"></script>""".stripMargin
                         } else {
                           val embedParams = params
-                            .filterKeys(passthroughParams.contains)
+                            .filter { case (key, _) => passthroughParams.contains(key) }
                             .map {
                               case (key, value) =>
                                 s"${URLEncoder.encode(key, "UTF-8")}${value.map(v => "=" + URLEncoder.encode(v, "UTF-8")).getOrElse("")}"
@@ -343,17 +336,17 @@ class Application @Inject()(
                           val embedUrl = s"$compilerUrl/embed?sfid=$fiddleId/$version&passive$embedParams"
                           s"""<iframe id="sf$fiddleId$version" height="$height" width="$width" frameborder="0" style="width: 100%; overflow: hidden;" scrolling="no" src="$embedUrl"></iframe>"""
                         }
-                        val response = Map[String, Js.Value](
-                          "type"          -> Js.Str("rich"),
-                          "version"       -> Js.Str("1.0"),
-                          "title"         -> Js.Str(s"ScalaFiddle - ${fiddle.name}"),
-                          "provider_name" -> Js.Str("ScalaFiddle"),
-                          "provider_url"  -> Js.Str(scalafiddleUrl.toString),
-                          "cache_age"     -> Js.Num(3600 * 24),
-                          "height"        -> Js.Num(height),
-                          "width"         -> Js.Num(width),
-                          "html"          -> Js.Str(html)
-                        ) ++ userName.map(name => "author_name" -> Js.Str(name))
+                        val response = Map[String, ujson.Value](
+                          "type"          -> ujson.Str("rich"),
+                          "version"       -> ujson.Str("1.0"),
+                          "title"         -> ujson.Str(s"ScalaFiddle - ${fiddle.name}"),
+                          "provider_name" -> ujson.Str("ScalaFiddle"),
+                          "provider_url"  -> ujson.Str(scalafiddleUrl.toString),
+                          "cache_age"     -> ujson.Num(3600 * 24),
+                          "height"        -> ujson.Num(height),
+                          "width"         -> ujson.Num(width),
+                          "html"          -> ujson.Str(html)
+                        ) ++ userName.map(name => "author_name" -> ujson.Str(name))
                         Ok(write(response)).as("application/json").withHeaders(CACHE_CONTROL -> "max-age=3600")
                       }
                   case Failure(e) =>
@@ -436,10 +429,8 @@ class Application @Inject()(
 
   private def decodeSource(b64: String): Option[String] = {
     try {
-      import com.github.marklister.base64.Base64._
-      implicit def scheme: B64Scheme = base64Url
       // decode base64 and gzip
-      val compressedSource = Decoder(b64).toByteArray
+      val compressedSource = java.util.Base64.getUrlDecoder.decode(b64)
       val bis              = new ByteArrayInputStream(compressedSource)
       val zis              = new GZIPInputStream(bis)
       val buf              = new Array[Byte](1024)

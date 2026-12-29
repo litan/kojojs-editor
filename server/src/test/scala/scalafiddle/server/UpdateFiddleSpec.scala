@@ -2,11 +2,13 @@ package scalafiddle.server
 
 import java.sql.DriverManager
 
-import akka.actor.{ActorSystem, Props}
-import akka.pattern.ask
-import akka.util.Timeout
-import com.mohiva.play.silhouette.api.LoginInfo
-import org.scalatest._
+import org.apache.pekko.actor.{ActorSystem, Props}
+import org.apache.pekko.pattern.ask
+import org.apache.pekko.util.Timeout
+import play.silhouette.api.LoginInfo
+import org.scalatest.BeforeAndAfterAll
+import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
 import play.api.Configuration
 
 import scala.concurrent.Await
@@ -24,7 +26,7 @@ import scalafiddle.shared.{FiddleData, FiddleId, UserInfo}
   *
   * Uses the real Persistence actor with the in-memory "h2" database from application.conf.
   */
-class UpdateFiddleSpec extends WordSpec with Matchers with BeforeAndAfterAll {
+class UpdateFiddleSpec extends AnyWordSpec with Matchers with BeforeAndAfterAll {
   implicit val timeout: Timeout = 15.seconds
 
   val system = ActorSystem("update-fiddle-spec")

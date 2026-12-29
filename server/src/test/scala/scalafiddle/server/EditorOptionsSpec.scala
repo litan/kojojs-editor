@@ -1,9 +1,10 @@
 package scalafiddle.server
 
-import org.scalatest._
+import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
 import play.api.libs.json.{JsArray, Json}
 
-class EditorOptionsSpec extends WordSpec with Matchers {
+class EditorOptionsSpec extends AnyWordSpec with Matchers {
   private val keywords = Map("tr" -> Seq("dez", "tanım"))
 
   private def parse(s: String) = Json.parse(s)

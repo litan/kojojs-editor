@@ -2,11 +2,11 @@ package scalafiddle.server.models.services
 import java.util.UUID
 import javax.inject.{Inject, Named}
 
-import akka.actor._
-import akka.pattern.ask
-import akka.util.Timeout
-import com.mohiva.play.silhouette.api.LoginInfo
-import com.mohiva.play.silhouette.impl.providers.CommonSocialProfile
+import org.apache.pekko.actor._
+import org.apache.pekko.pattern.ask
+import org.apache.pekko.util.Timeout
+import play.silhouette.api.LoginInfo
+import play.silhouette.impl.providers.CommonSocialProfile
 import play.api.Logger
 
 import scala.concurrent.ExecutionContext.Implicits.global

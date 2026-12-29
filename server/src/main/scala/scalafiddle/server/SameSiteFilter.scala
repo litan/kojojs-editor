@@ -2,7 +2,7 @@ package scalafiddle.server
 
 import javax.inject.Inject
 
-import akka.stream.Materializer
+import org.apache.pekko.stream.Materializer
 import play.api.mvc.{Cookie, Filter, RequestHeader, Result}
 
 import scala.concurrent.{ExecutionContext, Future}

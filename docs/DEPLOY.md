@@ -20,7 +20,7 @@ Build the three packages as described in the README of [this repository](../READ
 /opt/kojo/scalafiddle-core-1.1.1
 ```
 
-The server needs Java 8 for the editor server, and Java 21 for the router and the compilers. Plan for about 1 GB of memory per compiler, and 0.5 GB each for the editor server and the router.
+The server needs Java 21. Plan for about 1 GB of memory per compiler, and 0.5 GB each for the editor server and the router.
 Two compilers are enough to try it out; a class that presses Run at the same time needs more.
 
 ## 2. Database
@@ -103,7 +103,7 @@ After=network-online.target postgresql.service
 Wants=network-online.target
 [Service]
 User=kojo
-Environment=JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+Environment=JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 Environment=JAVA_OPTS=-Xmx512m
 StateDirectory=kojo/server
 WorkingDirectory=/var/lib/kojo/server

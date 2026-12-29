@@ -3,9 +3,9 @@ package scalafiddle.server
 import java.util.UUID
 import javax.inject.Inject
 
-import akka.actor.{Actor, ActorLogging}
-import akka.pattern.pipe
-import com.mohiva.play.silhouette.api.LoginInfo
+import org.apache.pekko.actor.{Actor, ActorLogging}
+import org.apache.pekko.pattern.pipe
+import play.silhouette.api.LoginInfo
 import play.api.Configuration
 import slick.basic.DatabaseConfig
 import slick.jdbc.JdbcProfile
@@ -64,7 +64,7 @@ case class FindAccesses(fiddleId: String)
 case class FindAccessesBetween(startTime: Long, endTime: Long = System.currentTimeMillis())
 
 class Persistence @Inject()(config: Configuration) extends Actor with ActorLogging {
-  val dbConfig = DatabaseConfig.forConfig[JdbcProfile](config.getString("scalafiddle.dbConfig").get)
+  val dbConfig = DatabaseConfig.forConfig[JdbcProfile](config.get[String]("scalafiddle.dbConfig"))
   val db       = dbConfig.db
   val dal      = new FiddleDAL(dbConfig.profile)
 

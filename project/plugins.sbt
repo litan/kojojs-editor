@@ -1,23 +1,14 @@
-resolvers += "typesafe" at "http://repo.typesafe.com/typesafe/releases/"
+// The client stays on Scala.js 0.6, whose last version is also made for sbt 1
+addSbtPlugin("org.scala-js" % "sbt-scalajs" % "0.6.33")
 
-addSbtPlugin("org.scala-js" % "sbt-scalajs" % "0.6.31")
+addSbtPlugin("org.portable-scala" % "sbt-scalajs-crossproject" % "1.0.0")
 
-addSbtPlugin("com.typesafe.sbt" % "sbt-native-packager" % "1.3.2")
+addSbtPlugin("org.playframework" % "sbt-plugin" % "3.0.12")
 
-addSbtPlugin("se.marcuslonnberg" % "sbt-docker" % "1.4.1")
+addSbtPlugin("com.github.sbt" % "sbt-digest" % "2.1.0")
 
-addSbtPlugin("io.spray" % "sbt-revolver" % "0.9.1")
+addSbtPlugin("com.github.sbt" % "sbt-gzip" % "2.0.0")
 
-addSbtPlugin("com.typesafe.play" % "sbt-plugin" % "2.6.25")
+addSbtPlugin("com.github.sbt" % "sbt-less" % "2.0.1")
 
-addSbtPlugin("com.vmunier" % "sbt-web-scalajs" % "1.0.6")
-
-addSbtPlugin("com.typesafe.sbt" % "sbt-digest" % "1.1.3")
-
-addSbtPlugin("com.typesafe.sbt" % "sbt-gzip" % "1.0.2")
-
-addSbtPlugin("com.typesafe.sbt" % "sbt-less" % "1.1.2")
-
-addSbtPlugin("com.lucidchart" % "sbt-scalafmt" % "1.14")
-
-addSbtPlugin("com.timushev.sbt" % "sbt-updates" % "0.5.0")
+addSbtPlugin("se.marcuslonnberg" % "sbt-docker" % "1.11.0")

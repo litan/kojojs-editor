@@ -1,6 +1,7 @@
 package scalafiddle.server
 
-import org.scalatest._
+import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
 import play.api.mvc.Headers
 
 import scalafiddle.shared.ApiHeader
@@ -9,7 +10,7 @@ import scalafiddle.shared.ApiHeader
   * CSRF protection of `/api`: the editor's requests carry `ApiHeader`; another site's form,
   * a `text/plain` POST or a frame with an opaque origin cannot.
   */
-class ApiGuardSpec extends WordSpec with Matchers {
+class ApiGuardSpec extends AnyWordSpec with Matchers {
   private val header = ApiHeader.Name -> ApiHeader.Value
 
   "ApiGuard.allowed" should {

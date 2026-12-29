@@ -1,6 +1,6 @@
 package scalafiddle.server.utils.auth
 
-import com.mohiva.play.silhouette.api.{Authenticator, Authorization}
+import play.silhouette.api.{Authenticator, Authorization}
 import play.api.mvc.Request
 
 import scala.concurrent.Future

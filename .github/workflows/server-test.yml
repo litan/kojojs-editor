@@ -1,0 +1,29 @@
+# Runs the tests of the server. The client is compiled as well, since the server serves it.
+name: server test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server-test:
+    name: server/test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"  # not 21: Scala 2.12.10, which compiles the client, cannot read its class files
+          cache: sbt
+      - uses: sbt/setup-sbt@v1
+      - name: server/test
+        run: sbt -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 client/compile server/test

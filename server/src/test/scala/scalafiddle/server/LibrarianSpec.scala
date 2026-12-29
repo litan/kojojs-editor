@@ -1,12 +1,13 @@
 package scalafiddle.server
 
-import org.scalatest._
+import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
 
 import java.io.ByteArrayInputStream
 
 import scala.io.BufferedSource
 
-class LibrarianSpec extends WordSpec with Matchers {
+class LibrarianSpec extends AnyWordSpec with Matchers {
 
   // Two groups, three library versions: group index, fallbacks from library to version,
   // the "org/lib" documentation shorthand, and a compile-time-only library.
