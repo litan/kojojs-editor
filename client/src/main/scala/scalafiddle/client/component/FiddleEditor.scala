@@ -191,7 +191,7 @@ object FiddleEditor {
                                 td(fLink(fiddle.latestVersion)(fiddle.id)),
                                 td(fLink(fiddle.latestVersion)(if (fiddle.name.isEmpty) "<no name>" else fiddle.name)),
                                 td(versions),
-                                td(new js.Date(fiddle.updated).toLocaleString()),
+                                td(cls := "time", LocalTime.format(new js.Date(fiddle.updated))),
                                 td(fiddle.libraries.flatMap(libMap.get).mkString(", "))
                               )
                           }

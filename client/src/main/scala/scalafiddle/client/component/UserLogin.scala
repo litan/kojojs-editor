@@ -20,10 +20,10 @@ object UserLogin {
         case Ready(userInfo) if userInfo.loggedIn =>
           div(cls := "userinfo")(
             img(cls := "author", src := userInfo.avatarUrl.getOrElse("/assets/images/anon.png")),
-            Dropdown("top right pointing", div(cls := "username", userInfo.name))(closeCB =>
-              div(cls := "ui vertical menu", display.block)(
-                a(cls := "item", onClick --> { Callback(AppCircuit.dispatch(LoadUserFiddles)) >> closeCB() })(Messages("ui.myFiddles"))
-            )),
+            div(cls := "username", userInfo.name),
+            div(cls := "ui basic button", onClick --> Callback(AppCircuit.dispatch(LoadUserFiddles)))(
+              Icon.list,
+              Messages("ui.myFiddles")),
             a(href := "/signout", div(cls := "ui basic button", Messages("ui.signOut")))
           )
         case Ready(userInfo) if !userInfo.loggedIn =>
