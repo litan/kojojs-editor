@@ -3,11 +3,10 @@ package scalafiddle.server
 /**
   * Borrowed from https://github.com/lihaoyi/Ammonite/blob/master/amm/repl/src/main/scala/ammonite/repl/Highlighter.scala
   */
-import fastparse.all._
+import fastparse._
 
 import scala.annotation.tailrec
 import scalaparse.Scala._
-import scalaparse.syntax.Identifiers._
 
 object Highlighter {
   sealed trait HighlightCode
@@ -20,6 +19,12 @@ object Highlighter {
   case object Keyword extends HighlightCode
   case object Reset   extends HighlightCode
 
+  private val alphaKeywords =
+    ("abstract case catch class def do else extends false final finally for forSome if implicit import lazy macro match new null " +
+      "object override package private protected return sealed super this throw trait true try type val var while with yield _")
+      .split(" ")
+      .toSet
+
   object BackTicked {
     private[this] val regex = "`([^`]+)`".r
     def unapplySeq(s: Any): Option[List[String]] = {
@@ -27,69 +32,61 @@ object Highlighter {
     }
   }
 
-  def defaultHighlightIndices(buffer: Array[Char]) = Highlighter.defaultHighlightIndices0(
-    CompilationUnit,
-    buffer
-  )
-
-  def defaultHighlightIndices0(parser: P[_], buffer: Array[Char]) = Highlighter.highlightIndices(
-    parser,
-    buffer, {
-      case Operator | SymbolicKeywords                      => Keyword
-      case Literals.Expr.Interp | Literals.Pat.Interp       => Reset
-      case Literals.Comment                                 => Comment
-      case Literals.Expr.String                             => LString
-      case ExprLiteral                                      => Literal
-      case TypeId                                           => Type
-      case BackTicked(body) if alphaKeywords.contains(body) => Keyword
-    },
-    Reset
-  )
+  def defaultHighlightIndices(buffer: Array[Char]): Vector[HighlightLine] =
+    highlightIndices(
+      CompilationUnit(_),
+      buffer, {
+        case "Operator" | "SymbolicKeywords"                  => Keyword
+        case "Interp"                                         => Reset
+        case "Comment"                                        => Comment
+        case "String"                                         => LString
+        case "ExprLiteral"                                    => Literal
+        case "TypeId"                                         => Type
+        case BackTicked(body) if alphaKeywords.contains(body) => Keyword
+      },
+      Reset
+    )
 
   type HighlightLine = Vector[(String, HighlightCode)]
-  def highlightIndices(parser: Parser[_],
+  def highlightIndices(parser: P[_] => P[_],
                        buffer: Array[Char],
-                       ruleColors: PartialFunction[Parser[_], HighlightCode],
+                       ruleColors: PartialFunction[String, HighlightCode],
                        endColor: HighlightCode): Vector[HighlightLine] = {
-    var indices = collection.mutable.Buffer((0, endColor))
-    var done    = false
+    val indices = collection.mutable.Buffer[(Int, HighlightCode)]((0, endColor))
+    var started = List.empty[(Int, HighlightCode)]
     val input   = buffer.mkString
-    parser.parse(
+    parse(
       input,
-      instrument = (rule, idx, res) => {
-        for (color <- ruleColors.lift(rule)) {
-          val closeColor = indices.last._2
-          val startIndex = indices.length
-          indices += ((idx, color))
-
-          res() match {
-            case s: Parsed.Success[_] =>
-              val prev = indices(startIndex - 1)._1
-
-              if (idx < prev && s.index <= prev) {
-                indices.remove(startIndex, indices.length - startIndex)
-              }
-              while (idx < indices.last._1 && s.index <= indices.last._1) {
-                indices.remove(indices.length - 1)
-              }
-              indices += ((s.index, closeColor))
-              if (s.index == buffer.length) done = true
-            case f: Parsed.Failure
-                if f.index == buffer.length
-                  && (WL ~ End).parse(input, idx).isInstanceOf[Parsed.Failure] =>
-              // EOF, stop all further parsing
-              done = true
-            case _ => // hard failure, or parsed nothing. Discard all progress
-              indices.remove(startIndex, indices.length - startIndex)
+      parser(_),
+      instrument = new fastparse.internal.Instrument {
+        def beforeParse(rule: String, idx: Int): Unit =
+          for (color <- ruleColors.lift(rule)) {
+            started ::= ((indices.length, indices.last._2))
+            indices += ((idx, color))
           }
-        }
+
+        def afterParse(rule: String, end: Int, success: Boolean): Unit =
+          if (ruleColors.isDefinedAt(rule)) {
+            val (startIndex, closeColor) = started.head
+            started = started.tail
+            if (success) {
+              val idx  = indices(startIndex)._1
+              val prev = indices(startIndex - 1)._1
+              if (idx < prev && end <= prev) indices.remove(startIndex, indices.length - startIndex)
+              while (idx < indices.last._1 && end <= indices.last._1) indices.remove(indices.length - 1)
+              indices += ((end, closeColor))
+            } else {
+              // failed, or parsed nothing. Discard all progress
+              indices.remove(startIndex, indices.length - startIndex)
+            }
+          }
       }
     )
     // Make sure there's an index right at the start and right at the end! This
     // resets the colors at the snippet's end so they don't bleed into later output
     indices += ((999999999, endColor))
     // create spans
-    val spans = indices
+    val spans = indices.toVector
       .sliding(2)
       .map {
         case Seq((i0, Reset), (i1, c1)) =>

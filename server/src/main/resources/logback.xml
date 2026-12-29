@@ -1,34 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <configuration scan="true">
-    <jmxConfigurator />
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%d{dd-MM-yyyy} | %d{HH:mm:ss.SSS} | %-25.25logger{25} | %-5p | %m%n</pattern>
         </encoder>
     </appender>
 
-    <appender name="ASYNCCONSOLE" class="ch.qos.logback.classic.AsyncAppender">
-        <appender-ref ref="CONSOLE" />
-    </appender>
-
-    <root level="DEBUG">
+    <root level="INFO">
         <appender-ref ref="CONSOLE" />
     </root>
 
     <logger name="sun" level="WARN" />
     <logger name="javax" level="WARN" />
-    <logger name="akka.cluster" level="INFO" />
+    <logger name="org.apache.pekko.cluster" level="INFO" />
     <logger name="io.netty" level="WARN" />
-    <logger name="akka" level="INFO" />
-    <logger name="akka.http" level="INFO" />
-    <logger name="com.mohiva" level="WARN" />
+    <logger name="org.apache.pekko" level="INFO" />
+    <logger name="org.apache.pekko.http" level="INFO" />
+    <logger name="play.silhouette" level="WARN" />
     <logger name="slick" level="INFO" />
     <logger name="slick.compiler" level="INFO" />
     <logger name="play.shaded" level="INFO" />
     <logger name="com.zaxxer.hikari" level="INFO" />
     <logger name="com.google.inject" level="INFO" />
     <logger name="org.asynchttpclient" level="INFO" />
-    <logger name="scalafiddle" level="DEBUG" />
+    <logger name="scalafiddle" level="INFO" />
 
 </configuration>

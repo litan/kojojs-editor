@@ -2,430 +2,120 @@ package scalafiddle.server.modules
 
 import com.google.inject.name.Named
 import com.google.inject.{AbstractModule, Provides}
-import com.mohiva.play.silhouette.api.crypto._
-import com.mohiva.play.silhouette.api.services._
-import com.mohiva.play.silhouette.api.util._
-import com.mohiva.play.silhouette.api.{Environment, EventBus, Silhouette, SilhouetteProvider}
-import com.mohiva.play.silhouette.crypto.{JcaCrypter, JcaCrypterSettings, JcaSigner, JcaSignerSettings}
-import com.mohiva.play.silhouette.impl.authenticators._
-import com.mohiva.play.silhouette.impl.providers._
-import com.mohiva.play.silhouette.impl.providers.oauth1._
-import com.mohiva.play.silhouette.impl.providers.oauth1.secrets.{CookieSecretProvider, CookieSecretSettings}
-import com.mohiva.play.silhouette.impl.providers.oauth1.services.PlayOAuth1Service
-import com.mohiva.play.silhouette.impl.providers.oauth2._
-import com.mohiva.play.silhouette.impl.providers.openid.YahooProvider
-import com.mohiva.play.silhouette.impl.providers.openid.services.PlayOpenIDService
-import com.mohiva.play.silhouette.impl.providers.state.{CsrfStateItemHandler, CsrfStateSettings}
-import com.mohiva.play.silhouette.impl.services._
-import com.mohiva.play.silhouette.impl.util._
-import com.mohiva.play.silhouette.password.BCryptPasswordHasher
+import com.typesafe.config.Config
 import net.ceedubs.ficus.Ficus._
 import net.ceedubs.ficus.readers.ArbitraryTypeReader._
+import net.ceedubs.ficus.readers.ValueReader
 import net.codingwell.scalaguice.ScalaModule
 import play.api.Configuration
-import play.api.libs.concurrent.AkkaGuiceSupport
-import play.api.libs.concurrent.Execution.Implicits._
-import play.api.libs.openid.OpenIdClient
+import play.api.libs.concurrent.PekkoGuiceSupport
 import play.api.libs.ws.WSClient
-import play.api.mvc.CookieHeaderEncoding
+import play.api.mvc.{Cookie, CookieHeaderEncoding}
+import play.silhouette.api.crypto._
+import play.silhouette.api.services._
+import play.silhouette.api.util._
+import play.silhouette.api.{Environment, EventBus, Silhouette, SilhouetteProvider}
+import play.silhouette.crypto.{JcaCrypter, JcaCrypterSettings, JcaSigner, JcaSignerSettings}
+import play.silhouette.impl.authenticators._
+import play.silhouette.impl.providers._
+import play.silhouette.impl.providers.oauth2._
+import play.silhouette.impl.providers.state.{CsrfStateItemHandler, CsrfStateSettings}
+import play.silhouette.impl.util._
 
+import scala.concurrent.ExecutionContext
 import scalafiddle.server.Persistence
 import scalafiddle.server.models.services.{UserService, UserServiceImpl}
-import scalafiddle.server.utils.auth.{DefaultEnv, GitHubHeaderProvider}
+import scalafiddle.server.utils.auth.DefaultEnv
 
 /**
-  * The Guice module which wires all Silhouette dependencies.
+  * The Guice module which wires all Silhouette dependencies. GitHub is the only way to log in, see `AllLoginProviders`.
   */
-class SilhouetteModule extends AbstractModule with ScalaModule with AkkaGuiceSupport {
+class SilhouetteModule extends AbstractModule with ScalaModule with PekkoGuiceSupport {
 
-  /**
-    * Configures the module.
-    */
-  def configure() {
+  /** For the cookies' `sameSite`, which can be left out (then it is Lax), null, or a value. */
+  implicit val sameSiteReader: ValueReader[Option[Option[Cookie.SameSite]]] = (config: Config, path: String) =>
+    if (!config.hasPathOrNull(path)) None
+    else if (config.getIsNull(path)) Some(None)
+    else Some(Cookie.SameSite.parse(config.getString(path)))
+
+  override def configure(): Unit = {
     bind[Silhouette[DefaultEnv]].to[SilhouetteProvider[DefaultEnv]]
     bind[UserService].to[UserServiceImpl]
-    bind[CacheLayer].to[PlayCacheLayer]
-    bind[IDGenerator].toInstance(new SecureRandomIDGenerator())
-    bind[PasswordHasher].toInstance(new BCryptPasswordHasher)
     bind[FingerprintGenerator].toInstance(new DefaultFingerprintGenerator(false))
     bind[EventBus].toInstance(EventBus())
     bind[Clock].toInstance(Clock())
     bindActor[Persistence]("persistence")
   }
 
-  /**
-    * Provides the HTTP layer implementation.
-    *
-    * @param client Play's WS client.
-    * @return The HTTP layer implementation.
-    */
   @Provides
-  def provideHTTPLayer(client: WSClient): HTTPLayer = new PlayHTTPLayer(client)
+  def provideIDGenerator()(implicit ec: ExecutionContext): IDGenerator = new SecureRandomIDGenerator()
 
-  /**
-    * Provides the Silhouette environment.
-    *
-    * @param userService The user service implementation.
-    * @param authenticatorService The authentication service implementation.
-    * @param eventBus The event bus instance.
-    * @return The Silhouette environment.
-    */
+  @Provides
+  def provideHTTPLayer(client: WSClient)(implicit ec: ExecutionContext): HTTPLayer = new PlayHTTPLayer(client)
+
   @Provides
   def provideEnvironment(userService: UserService,
                          authenticatorService: AuthenticatorService[CookieAuthenticator],
-                         eventBus: EventBus): Environment[DefaultEnv] = {
+                         eventBus: EventBus)(implicit ec: ExecutionContext): Environment[DefaultEnv] =
+    Environment[DefaultEnv](userService, authenticatorService, Seq(), eventBus)
 
-    Environment[DefaultEnv](
-      userService,
-      authenticatorService,
-      Seq(),
-      eventBus
-    )
-  }
-
-  /**
-    * Provides the social provider registry.
-    *
-    * @param facebookProvider The Facebook provider implementation.
-    * @param googleProvider The Google provider implementation.
-    * @param vkProvider The VK provider implementation.
-    * @param twitterProvider The Twitter provider implementation.
-    * @param xingProvider The Xing provider implementation.
-    * @param yahooProvider The Yahoo provider implementation.
-    * @return The Silhouette environment.
-    */
   @Provides
-  def provideSocialProviderRegistry(facebookProvider: FacebookProvider,
-                                    googleProvider: GoogleProvider,
-                                    githubProvider: GitHubProvider,
-                                    gitlabProvider: GitLabProvider,
-                                    vkProvider: VKProvider,
-                                    twitterProvider: TwitterProvider,
-                                    xingProvider: XingProvider,
-                                    yahooProvider: YahooProvider): SocialProviderRegistry = {
+  def provideSocialProviderRegistry(githubProvider: GitHubProvider): SocialProviderRegistry =
+    SocialProviderRegistry(Seq(githubProvider))
 
-    SocialProviderRegistry(
-      Seq(
-        googleProvider,
-        facebookProvider,
-        twitterProvider,
-        vkProvider,
-        xingProvider,
-        yahooProvider,
-        githubProvider,
-        gitlabProvider
-      ))
-  }
-
-  /**
-    * Provides the cookie signer for the OAuth1 token secret provider.
-    *
-    * @param configuration The Play configuration.
-    * @return The cookie signer for the OAuth1 token secret provider.
-    */
   @Provides
-  @Named("oauth1-token-secret-cookie-signer")
-  def provideOAuth1TokenSecretCookieSigner(configuration: Configuration): Signer = {
-    val config = configuration.underlying.as[JcaSignerSettings]("silhouette.oauth1TokenSecretProvider.cookie.signer")
+  @Named("csrf-state-item-signer")
+  def provideCSRFStateItemSigner(configuration: Configuration): Signer = signer(configuration, "csrfStateItemHandler")
 
-    new JcaSigner(config)
-  }
-
-  /**
-    * Provides the crypter for the OAuth1 token secret provider.
-    *
-    * @param configuration The Play configuration.
-    * @return The crypter for the OAuth1 token secret provider.
-    */
   @Provides
-  @Named("oauth1-token-secret-crypter")
-  def provideOAuth1TokenSecretCrypter(configuration: Configuration): Crypter = {
-    val config = configuration.underlying.as[JcaCrypterSettings]("silhouette.oauth1TokenSecretProvider.crypter")
+  @Named("social-state-signer")
+  def provideSocialStateSigner(configuration: Configuration): Signer = signer(configuration, "socialStateHandler")
 
-    new JcaCrypter(config)
-  }
-
-  /**
-    * Provides the signer for the CSRF state item handler.
-    *
-    * @param configuration The Play configuration.
-    * @return The signer for the CSRF state item handler.
-    */
-  @Provides @Named("csrf-state-item-signer")
-  def provideCSRFStateItemSigner(configuration: Configuration): Signer = {
-    val config = configuration.underlying.as[JcaSignerSettings]("silhouette.csrfStateItemHandler.signer")
-
-    new JcaSigner(config)
-  }
-
-  /**
-    * Provides the cookie signer for the authenticator.
-    *
-    * @param configuration The Play configuration.
-    * @return The cookie signer for the authenticator.
-    */
   @Provides
   @Named("authenticator-signer")
-  def provideAuthenticatorSigner(configuration: Configuration): Signer = {
-    val config = configuration.underlying.as[JcaSignerSettings]("silhouette.authenticator.signer")
+  def provideAuthenticatorSigner(configuration: Configuration): Signer = signer(configuration, "authenticator")
 
-    new JcaSigner(config)
-  }
+  private def signer(configuration: Configuration, of: String): Signer =
+    new JcaSigner(configuration.underlying.as[JcaSignerSettings](s"silhouette.$of.signer"))
 
-  /**
-    * Provides the crypter for the authenticator.
-    *
-    * @param configuration The Play configuration.
-    * @return The crypter for the authenticator.
-    */
   @Provides
   @Named("authenticator-crypter")
-  def provideAuthenticatorCrypter(configuration: Configuration): Crypter = {
-    val config = configuration.underlying.as[JcaCrypterSettings]("silhouette.authenticator.crypter")
+  def provideAuthenticatorCrypter(configuration: Configuration): Crypter =
+    new JcaCrypter(configuration.underlying.as[JcaCrypterSettings]("silhouette.authenticator.crypter"))
 
-    new JcaCrypter(config)
-  }
-
-  /**
-    * Provides the authenticator service.
-    *
-    * @param cookieSigner The cookie signer implementation.
-    * @param crypter The crypter implementation.
-    * @param fingerprintGenerator The fingerprint generator implementation.
-    * @param idGenerator The ID generator implementation.
-    * @param configuration The Play configuration.
-    * @param clock The clock instance.
-    * @return The authenticator service.
-    */
   @Provides
-  def provideAuthenticatorService(@Named("authenticator-signer") cookieSigner: Signer,
+  def provideAuthenticatorService(@Named("authenticator-signer") signer: Signer,
                                   @Named("authenticator-crypter") crypter: Crypter,
                                   cookieHeaderEncoding: CookieHeaderEncoding,
                                   fingerprintGenerator: FingerprintGenerator,
                                   idGenerator: IDGenerator,
                                   configuration: Configuration,
-                                  clock: Clock): AuthenticatorService[CookieAuthenticator] = {
+                                  clock: Clock)(implicit ec: ExecutionContext): AuthenticatorService[CookieAuthenticator] =
+    new CookieAuthenticatorService(
+      configuration.underlying.as[CookieAuthenticatorSettings]("silhouette.authenticator"),
+      None,
+      signer,
+      cookieHeaderEncoding,
+      new CrypterAuthenticatorEncoder(crypter),
+      fingerprintGenerator,
+      idGenerator,
+      clock
+    )
 
-    val config  = configuration.underlying.as[CookieAuthenticatorSettings]("silhouette.authenticator")
-    val encoder = new CrypterAuthenticatorEncoder(crypter)
-
-    new CookieAuthenticatorService(config,
-                                   None,
-                                   cookieSigner,
-                                   cookieHeaderEncoding,
-                                   encoder,
-                                   fingerprintGenerator,
-                                   idGenerator,
-                                   clock)
-  }
-
-  /**
-    * Provides the avatar service.
-    *
-    * @param httpLayer The HTTP layer implementation.
-    * @return The avatar service implementation.
-    */
   @Provides
-  def provideAvatarService(httpLayer: HTTPLayer): AvatarService = new GravatarService(httpLayer)
+  def provideCsrfStateItemHandler(idGenerator: IDGenerator,
+                                  @Named("csrf-state-item-signer") signer: Signer,
+                                  configuration: Configuration)(implicit ec: ExecutionContext): CsrfStateItemHandler =
+    new CsrfStateItemHandler(configuration.underlying.as[CsrfStateSettings]("silhouette.csrfStateItemHandler"), idGenerator, signer)
 
-  /**
-    * Provides the OAuth1 token secret provider.
-    *
-    * @param cookieSigner The cookie signer implementation.
-    * @param crypter The crypter implementation.
-    * @param configuration The Play configuration.
-    * @param clock The clock instance.
-    * @return The OAuth1 token secret provider implementation.
-    */
   @Provides
-  def provideOAuth1TokenSecretProvider(@Named("oauth1-token-secret-cookie-signer") cookieSigner: Signer,
-                                       @Named("oauth1-token-secret-crypter") crypter: Crypter,
-                                       configuration: Configuration,
-                                       clock: Clock): OAuth1TokenSecretProvider = {
-
-    val settings = configuration.underlying.as[CookieSecretSettings]("silhouette.oauth1TokenSecretProvider")
-    new CookieSecretProvider(settings, cookieSigner, crypter, clock)
-  }
-
-  /**
-    * Provides the password hasher registry.
-    *
-    * @param passwordHasher The default password hasher implementation.
-    * @return The password hasher registry.
-    */
-  @Provides
-  def providePasswordHasherRegistry(passwordHasher: PasswordHasher): PasswordHasherRegistry = {
-    new PasswordHasherRegistry(passwordHasher)
-  }
-
-  /**
-    * Provides the CSRF state item handler.
-    *
-    * @param idGenerator The ID generator implementation.
-    * @param signer The signer implementation.
-    * @param configuration The Play configuration.
-    * @return The CSRF state item implementation.
-    */
-  @Provides
-  def provideCsrfStateItemHandler(
-    idGenerator: IDGenerator,
-    @Named("csrf-state-item-signer") signer: Signer,
-    configuration: Configuration): CsrfStateItemHandler = {
-    val settings = configuration.underlying.as[CsrfStateSettings]("silhouette.csrfStateItemHandler")
-    new CsrfStateItemHandler(settings, idGenerator, signer)
-  }
-
-  /**
-    * Provides the signer for the social state handler.
-    *
-    * @param configuration The Play configuration.
-    * @return The signer for the social state handler.
-    */
-  @Provides @Named("social-state-signer")
-  def provideSocialStateSigner(configuration: Configuration): Signer = {
-    val config = configuration.underlying.as[JcaSignerSettings]("silhouette.socialStateHandler.signer")
-
-    new JcaSigner(config)
-  }
-
-  /**
-    * Provides the social state handler.
-    *
-    * @param signer The signer implementation.
-    * @return The social state handler implementation.
-    */
-  @Provides
-  def provideSocialStateHandler(@Named("social-state-signer") signer: Signer,
-                                csrfStateItemHandler: CsrfStateItemHandler): SocialStateHandler = {
-
+  def provideSocialStateHandler(@Named("social-state-signer") signer: Signer, csrfStateItemHandler: CsrfStateItemHandler)(
+      implicit ec: ExecutionContext): SocialStateHandler =
     new DefaultSocialStateHandler(Set(csrfStateItemHandler), signer)
-  }
 
-  /**
-    * Provides the Github provider.
-    *
-    * @param httpLayer The HTTP layer implementation.
-    * @param socialStateHandler The OAuth2 state provider implementation.
-    * @param configuration The Play configuration.
-    * @return The Github provider.
-    */
   @Provides
   def provideGitHubProvider(httpLayer: HTTPLayer,
-    socialStateHandler: SocialStateHandler,
-    configuration: Configuration): GitHubProvider = {
-
-    new GitHubHeaderProvider(httpLayer, socialStateHandler, configuration.underlying.as[OAuth2Settings]("silhouette.github"))
-  }
-
-  /**
-    * Provides the Github provider.
-    *
-    * @param httpLayer The HTTP layer implementation.
-    * @param socialStateHandler The OAuth2 state provider implementation.
-    * @param configuration The Play configuration.
-    * @return The Github provider.
-    */
-  @Provides
-  def provideGitLabProvider(httpLayer: HTTPLayer,
-    socialStateHandler: SocialStateHandler,
-    configuration: Configuration): GitLabProvider = {
-
-    new GitLabProvider(httpLayer, socialStateHandler, configuration.underlying.as[OAuth2Settings]("silhouette.gitlab"))
-  }
-  /**
-    * Provides the Facebook provider.
-    *
-    * @param httpLayer The HTTP layer implementation.
-    * @param socialStateHandler The social state handler implementation.
-    * @param configuration The Play configuration.
-    * @return The Facebook provider.
-    */
-  @Provides
-  def provideFacebookProvider(httpLayer: HTTPLayer,
-                              socialStateHandler: SocialStateHandler,
-                              configuration: Configuration): FacebookProvider = {
-
-    new FacebookProvider(httpLayer, socialStateHandler, configuration.underlying.as[OAuth2Settings]("silhouette.facebook"))
-  }
-
-  /**
-    * Provides the Google provider.
-    *
-    * @param httpLayer The HTTP layer implementation.
-    * @param socialStateHandler The social state handler implementation.
-    * @param configuration The Play configuration.
-    * @return The Google provider.
-    */
-  @Provides
-  def provideGoogleProvider(httpLayer: HTTPLayer,
                             socialStateHandler: SocialStateHandler,
-                            configuration: Configuration): GoogleProvider = {
-
-    new GoogleProvider(httpLayer, socialStateHandler, configuration.underlying.as[OAuth2Settings]("silhouette.google"))
-  }
-
-  /**
-    * Provides the VK provider.
-    *
-    * @param httpLayer The HTTP layer implementation.
-    * @param socialStateHandler The social state handler implementation.
-    * @param configuration The Play configuration.
-    * @return The VK provider.
-    */
-  @Provides
-  def provideVKProvider(httpLayer: HTTPLayer,
-                        socialStateHandler: SocialStateHandler,
-                        configuration: Configuration): VKProvider = {
-
-    new VKProvider(httpLayer, socialStateHandler, configuration.underlying.as[OAuth2Settings]("silhouette.vk"))
-  }
-
-  /**
-    * Provides the Twitter provider.
-    *
-    * @param httpLayer The HTTP layer implementation.
-    * @param tokenSecretProvider The token secret provider implementation.
-    * @param configuration The Play configuration.
-    * @return The Twitter provider.
-    */
-  @Provides
-  def provideTwitterProvider(httpLayer: HTTPLayer,
-                             tokenSecretProvider: OAuth1TokenSecretProvider,
-                             configuration: Configuration): TwitterProvider = {
-
-    val settings = configuration.underlying.as[OAuth1Settings]("silhouette.twitter")
-    new TwitterProvider(httpLayer, new PlayOAuth1Service(settings), tokenSecretProvider, settings)
-  }
-
-  /**
-    * Provides the Xing provider.
-    *
-    * @param httpLayer The HTTP layer implementation.
-    * @param tokenSecretProvider The token secret provider implementation.
-    * @param configuration The Play configuration.
-    * @return The Xing provider.
-    */
-  @Provides
-  def provideXingProvider(httpLayer: HTTPLayer,
-                          tokenSecretProvider: OAuth1TokenSecretProvider,
-                          configuration: Configuration): XingProvider = {
-
-    val settings = configuration.underlying.as[OAuth1Settings]("silhouette.xing")
-    new XingProvider(httpLayer, new PlayOAuth1Service(settings), tokenSecretProvider, settings)
-  }
-
-  /**
-    * Provides the Yahoo provider.
-    *
-    * @param httpLayer The HTTP layer implementation.
-    * @param client The OpenID client implementation.
-    * @param configuration The Play configuration.
-    * @return The Yahoo provider.
-    */
-  @Provides
-  def provideYahooProvider(httpLayer: HTTPLayer, client: OpenIdClient, configuration: Configuration): YahooProvider = {
-
-    val settings = configuration.underlying.as[OpenIDSettings]("silhouette.yahoo")
-    new YahooProvider(httpLayer, new PlayOpenIDService(client, settings), settings)
-  }
+                            configuration: Configuration): GitHubProvider =
+    new GitHubProvider(httpLayer, socialStateHandler, configuration.underlying.as[OAuth2Settings]("silhouette.github"))
 }

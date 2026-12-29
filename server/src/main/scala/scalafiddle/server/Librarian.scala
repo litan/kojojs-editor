@@ -1,11 +1,9 @@
 package scalafiddle.server
 
 import org.slf4j.LoggerFactory
-import upickle.Js
-import upickle.default._
 
-import scala.collection.mutable
 import scala.io.BufferedSource
+import scalafiddle.server.JsonFormats._
 import scalafiddle.shared._
 
 class Librarian(libSource: () => BufferedSource) {
@@ -19,17 +17,16 @@ class Librarian(libSource: () => BufferedSource) {
     doc: Option[String]
   )
 
-  implicit val libraryVersionReader = upickle.default.Reader[LibraryVersion] {
-    case Js.Obj(valueSeq@_*) =>
-      val values = valueSeq.toMap
-      LibraryVersion(
-        readJs[String](values("version")),
-        readJs[Seq[String]](values("scalaVersions")),
-        readJs[Seq[String]](values.getOrElse("extraDeps", Js.Arr())),
-        values.get("organization").map(readJs[String]),
-        values.get("artifact").map(readJs[String]),
-        values.get("doc").map(readJs[String])
-      )
+  implicit lazy val libraryVersionReader: Reader[LibraryVersion] = reader[ujson.Value].map { json =>
+    val values = json.obj
+    LibraryVersion(
+      values("version").str,
+      values("scalaVersions").arr.map(_.str).toSeq,
+      values.get("extraDeps").fold(Seq.empty[String])(_.arr.map(_.str).toSeq),
+      values.get("organization").map(_.str),
+      values.get("artifact").map(_.str),
+      values.get("doc").map(_.str)
+    )
   }
 
   case class LibraryDef(
@@ -45,6 +42,9 @@ class Librarian(libSource: () => BufferedSource) {
     group: String,
     libraries: Seq[LibraryDef]
   )
+
+  implicit lazy val libraryDefReader: Reader[LibraryDef]     = macroR
+  implicit lazy val libraryGroupReader: Reader[LibraryGroup] = macroR
 
   val repoSJSRE = """([^ %]+) *%%% *([^ %]+) *% *([^ %]+)""".r
   val repoRE = """([^ %]+) *%% *([^ %]+) *% *([^ %]+)""".r

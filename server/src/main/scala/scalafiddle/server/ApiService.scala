@@ -1,9 +1,9 @@
 package scalafiddle.server
 
-import akka.actor._
-import akka.pattern.ask
-import akka.util.Timeout
-import kamon.Kamon
+import org.apache.pekko.actor._
+import org.apache.pekko.pattern.ask
+import org.apache.pekko.util.Timeout
+
 
 import scala.concurrent.duration._
 import scala.concurrent.{ExecutionContext, Future}
@@ -17,12 +17,8 @@ class ApiService(persistence: ActorRef, user: Option[User], _loginProviders: Seq
     extends Api {
   implicit val timeout = Timeout(15.seconds)
 
-  val saveCount   = Kamon.metrics.counter("fiddle-save")
-  val updateCount = Kamon.metrics.counter("fiddle-update")
-  val forkCount   = Kamon.metrics.counter("fiddle-fork")
 
   override def save(fiddle: FiddleData): Future[Either[String, FiddleId]] = {
-    saveCount.increment()
     ask(persistence, AddFiddle(fiddle, user.fold("anonymous")(_.userID))).mapTo[Try[FiddleId]].map {
       case Success(fid) => Right(fid)
       case Failure(ex)  => Left(ex.toString)
@@ -32,7 +28,6 @@ class ApiService(persistence: ActorRef, user: Option[User], _loginProviders: Seq
   override def update(fiddle: FiddleData, id: String): Future[Either[String, FiddleId]] = {
     // Authorization happens in Persistence, against the stored owner (FiddleOwnership);
     // fiddle.author comes from the client and cannot be trusted.
-    updateCount.increment()
     ask(persistence, UpdateFiddle(fiddle, id, user.fold("anonymous")(_.userID))).mapTo[Try[FiddleId]].map {
       case Success(fid)                    => Right(fid)
       case Failure(ex: NotAllowedToUpdate) => Left(ex.getMessage)
@@ -41,7 +36,6 @@ class ApiService(persistence: ActorRef, user: Option[User], _loginProviders: Seq
   }
 
   override def fork(fiddle: FiddleData, id: String, version: Int): Future[Either[String, FiddleId]] = {
-    forkCount.increment()
     ask(persistence, ForkFiddle(fiddle, id, version, user.fold("anonymous")(_.userID))).mapTo[Try[FiddleId]].map {
       case Success(fid) => Right(fid)
       case Failure(ex)  => Left(ex.toString)

@@ -1,7 +1,7 @@
 # The CodeMirror engine (cm-engine/): the generated bundle is up to date, and the facade's contract
 # holds in headless Chrome.
 #
-# The editor's own build (sbt 0.13) is not run in CI; this job needs only npm, esbuild and Playwright.
+# The editor's own build (sbt) is not needed here; this job needs only npm, esbuild and Playwright.
 # server/src/main/assets/javascript/cm-engine.js is a COMMITTED generated file: it is rebuilt here and
 # compared byte for byte. A bundle edited by hand, or committed without rebuilding, turns this red.
 name: cm-engine

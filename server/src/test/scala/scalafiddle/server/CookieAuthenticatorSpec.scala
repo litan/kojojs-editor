@@ -1,12 +1,13 @@
 package scalafiddle.server
 
-import com.mohiva.play.silhouette.api.LoginInfo
-import com.mohiva.play.silhouette.api.crypto.CrypterAuthenticatorEncoder
-import com.mohiva.play.silhouette.api.util.Clock
-import com.mohiva.play.silhouette.crypto._
-import com.mohiva.play.silhouette.impl.authenticators.{CookieAuthenticatorService, CookieAuthenticatorSettings}
-import com.mohiva.play.silhouette.impl.util.{DefaultFingerprintGenerator, SecureRandomIDGenerator}
-import org.scalatest.{FlatSpec, Matchers}
+import play.silhouette.api.LoginInfo
+import play.silhouette.api.crypto.CrypterAuthenticatorEncoder
+import play.silhouette.api.util.Clock
+import play.silhouette.crypto._
+import play.silhouette.impl.authenticators.{CookieAuthenticatorService, CookieAuthenticatorSettings}
+import play.silhouette.impl.util.{DefaultFingerprintGenerator, SecureRandomIDGenerator}
+import org.scalatest.flatspec.AnyFlatSpec
+import org.scalatest.matchers.should.Matchers
 import play.api.http.{SecretConfiguration, SessionConfiguration}
 import play.api.mvc._
 import play.api.test.FakeRequest
@@ -16,7 +17,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration._
 
 /** The log in cookie, put together as in SilhouetteModule, and Play's own signed session cookie. */
-class CookieAuthenticatorSpec extends FlatSpec with Matchers {
+class CookieAuthenticatorSpec extends AnyFlatSpec with Matchers {
   def service(key: String) = new CookieAuthenticatorService(
     CookieAuthenticatorSettings(),
     None,
@@ -51,8 +52,8 @@ class CookieAuthenticatorSpec extends FlatSpec with Matchers {
   }
 
   "Play's session cookie" should "survive a round trip and be refused when changed" in {
-    val baker = new DefaultSessionCookieBaker(
-      SessionConfiguration(), SecretConfiguration("a-test-secret-that-is-long-enough"),
+    val baker = new LegacySessionCookieBaker(
+      SessionConfiguration(),
       new play.api.libs.crypto.CookieSignerProvider(SecretConfiguration("a-test-secret-that-is-long-enough")).get)
     val c = baker.encodeAsCookie(Session(Map("k" -> "v")))
     baker.decodeFromCookie(Some(c)).get("k") shouldBe Some("v")

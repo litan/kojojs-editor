@@ -2,23 +2,23 @@ package scalafiddle.server
 
 import java.net.InetSocketAddress
 
-import akka.actor.ActorSystem
-import akka.stream.ActorMaterializer
-import com.mohiva.play.silhouette.api.util.PlayHTTPLayer
-import com.mohiva.play.silhouette.impl.exceptions.ProfileRetrievalException
-import com.mohiva.play.silhouette.impl.providers.{DefaultSocialStateHandler, OAuth2Info, OAuth2Settings}
+import org.apache.pekko.actor.ActorSystem
+import play.silhouette.impl.providers.oauth2.GitHubProvider
+import play.silhouette.api.util.PlayHTTPLayer
+import play.silhouette.impl.exceptions.ProfileRetrievalException
+import play.silhouette.impl.providers.{DefaultSocialStateHandler, OAuth2Info, OAuth2Settings}
 import com.sun.net.httpserver.{HttpExchange, HttpHandler, HttpServer}
-import org.scalatest.{BeforeAndAfterAll, FlatSpec, Matchers}
+import org.scalatest.BeforeAndAfterAll
+import org.scalatest.flatspec.AnyFlatSpec
+import org.scalatest.matchers.should.Matchers
 import play.api.libs.ws.ahc.AhcWSClient
 
 import scala.concurrent.Await
 import scala.concurrent.duration._
-import scalafiddle.server.utils.auth.GitHubHeaderProvider
 
 /** Runs the provider against a local stand-in for api.github.com that only accepts the token in the header. */
-class GitHubHeaderProviderSpec extends FlatSpec with Matchers with BeforeAndAfterAll {
-  implicit val system = ActorSystem()
-  implicit val mat    = ActorMaterializer()
+class GitHubProviderSpec extends AnyFlatSpec with Matchers with BeforeAndAfterAll {
+  implicit val system: ActorSystem = ActorSystem()
   import system.dispatcher
 
   @volatile var query: String = ""
@@ -46,7 +46,7 @@ class GitHubHeaderProviderSpec extends FlatSpec with Matchers with BeforeAndAfte
     clientSecret = "secret",
     apiURL = Some(s"http://127.0.0.1:${api.getAddress.getPort}/user")
   )
-  val provider = new GitHubHeaderProvider(new PlayHTTPLayer(ws), new DefaultSocialStateHandler(Set(), null), settings)
+  val provider = new GitHubProvider(new PlayHTTPLayer(ws), new DefaultSocialStateHandler(Set(), null), settings)
 
   override def afterAll(): Unit = {
     ws.close()
@@ -54,7 +54,7 @@ class GitHubHeaderProviderSpec extends FlatSpec with Matchers with BeforeAndAfte
     api.stop(0)
   }
 
-  "GitHubHeaderProvider" should "send the token in the header and parse the profile" in {
+  "GitHubProvider" should "send the token in the header and parse the profile" in {
     val p = Await.result(provider.retrieveProfile(OAuth2Info("good")), 10.seconds)
     p.loginInfo.providerID shouldBe "github"
     p.loginInfo.providerKey shouldBe "42"

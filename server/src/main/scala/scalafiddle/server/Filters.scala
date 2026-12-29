@@ -2,7 +2,7 @@ package scalafiddle.server
 
 import javax.inject.Inject
 
-import akka.stream.Materializer
+import org.apache.pekko.stream.Materializer
 import play.api.http.DefaultHttpFilters
 import play.filters.cors.CORSFilter
 import play.filters.gzip.GzipFilter

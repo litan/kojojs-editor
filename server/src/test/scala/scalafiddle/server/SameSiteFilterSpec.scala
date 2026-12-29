@@ -1,6 +1,7 @@
 package scalafiddle.server
 
-import org.scalatest._
+import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
 import play.api.mvc.{Cookie, DefaultCookieHeaderEncoding, DiscardingCookie, RequestHeader, Result, Results}
 
 import scala.concurrent.duration._
@@ -10,7 +11,7 @@ import scala.concurrent.{Await, ExecutionContext, Future}
   * `SameSite=Lax` on the cookies set by the response. Silhouette 5.0.1 sets cookies with
   * `withCookies`/`discardingCookies`, so they all end up in `newCookies`.
   */
-class SameSiteFilterSpec extends WordSpec with Matchers {
+class SameSiteFilterSpec extends AnyWordSpec with Matchers {
   "SameSiteFilter" should {
     "add Lax to a cookie without SameSite and leave the rest alone" in {
       val c = Cookie("authenticator", "v", maxAge = Some(60), secure = true, httpOnly = true)

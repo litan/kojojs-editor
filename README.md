@@ -6,16 +6,16 @@ saved programs, log in and the list of libraries. Programs are compiled by the r
 
 ## Run it on your own computer
 
-You need [sbt](https://www.scala-sbt.org/) and Java 8 for this repository (it uses sbt 0.13), and Java 21 for kojojs-core.
+You need [sbt](https://www.scala-sbt.org/) and Java 17. The finished server also runs on Java 21, but the build does not: the client uses Scala 2.12.10, which cannot read the class files of Java 21.
 
 1. Clone both repositories.
-2. In this repository, with `JAVA_HOME` set to Java 8:
+2. In this repository:
 
    ```
    sbt run
    ```
 
-   The first time takes many minutes, since sbt 0.13 downloads one library at a time. When it says that the server has started, open http://localhost:9000 and wait while it compiles.
+   The first time takes some minutes. When it says that the server has started, open http://localhost:9000 and wait while it compiles.
 3. In another terminal, start the router and a compiler as described in [kojojs-core](https://github.com/litan/kojojs-core).
 4. Write a program and press Run.
 
@@ -27,8 +27,7 @@ IntelliJ IDEA: import the sbt project, and give the command `run` in the sbt she
 
 | Command | What it tests |
 |---|---|
-| `sbt server/test` | the server, on Java 8. It also runs the tests of `client`, which need Node.js and `npm install jsdom@9.12.0` |
-| `sbt test` in `librarian-test` | reading `libraries.json`, on Java 21. Also run by GitHub Actions |
+| `sbt server/test` | the server. Also run by GitHub Actions |
 | `npm test` in `cm-engine` | the CodeMirror editor, see [cm-engine/README.md](cm-engine/README.md). Also run by GitHub Actions |
 
 ## Build a package
