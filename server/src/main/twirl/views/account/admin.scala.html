@@ -1,0 +1,36 @@
+@import java.time.{Instant, ZoneOffset}
+@import scalafiddle.server.dao.PasswordAccount
+@import scalafiddle.server.models.User
+@(q: String, found: Seq[(User, Option[PasswordAccount])], done: Option[Html])(implicit messages: Messages)
+@day(time: Long) = {@Instant.ofEpochMilli(time).atZone(ZoneOffset.UTC).toLocalDate}
+@act(action: String, id: String) = {
+    <form method="post" action="@controllers.routes.AccountController.adminAction(action)">
+        <input type="hidden" name="id" value="@id"><input type="hidden" name="q" value="@q">
+        @if(action == "delete") {<label class="check"><input type="checkbox" name="sure" value="yes" required> @messages("account.sure")</label>}
+        <button class="@if(action == "delete") {danger}">@messages("account.admin." + action)</button>
+    </form>
+}
+@done
+<form method="get" action="@controllers.routes.AccountController.admin(None)">
+    <label for="q">@messages("account.admin.search")</label>
+    <input id="q" name="q" value="@q" required>
+    <button>@messages("account.admin.find")</button>
+</form>
+@if(q.nonEmpty) {
+    <p>@messages("account.admin.found", found.size)</p>
+    @for((user, account) <- found) {
+        <section class="found">
+            <h2>@user.name.getOrElse("")</h2>
+            <p class="hint">@user.loginInfo.providerID
+            @for(a <- account) { · @messages("account.admin.dates", day(a.created).toString.trim, day(a.lastUsed).toString.trim)
+                @if(a.disabled) { · <strong>@messages("account.admin.isDisabled")</strong>}}</p>
+            <div class="actions">
+            @for(a <- account) {
+                @act("reset", user.userID)
+                @act(if(a.disabled) "enable" else "disable", user.userID)
+            }
+            @act("delete", user.userID)
+            </div>
+        </section>
+    }
+}

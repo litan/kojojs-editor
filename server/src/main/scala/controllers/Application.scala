@@ -23,6 +23,7 @@ import scala.concurrent.{Await, ExecutionContext, Future}
 import scala.util.{Failure, Success, Try}
 import scalafiddle.server._
 import scalafiddle.server.JsonFormats._
+import scalafiddle.server.accounts.AccountService
 import scalafiddle.server.dao.{Fiddle, FiddleDAL}
 import scalafiddle.server.models.User
 import scalafiddle.server.utils.auth.{AllLoginProviders, DefaultEnv}
@@ -54,7 +55,8 @@ class Application @Inject()(
     ec: ExecutionContext,
     silhouette: Silhouette[DefaultEnv],
     actorSystem: ActorSystem,
-    @Named("persistence") persistence: ActorRef
+    @Named("persistence") persistence: ActorRef,
+    accounts: AccountService
 ) extends InjectedController {
   implicit val timeout = Timeout(15.seconds)
   val log              = Logger(getClass)
@@ -117,7 +119,9 @@ class Application @Inject()(
   // language come from the default messages file.
   private def messagesJson(lang: Lang): String = {
     val all = messagesApi.messages
-    Json.toJson(all.getOrElse("default", Map.empty[String, String]) ++ all.getOrElse(lang.code, Map.empty[String, String])).toString
+    val texts = all.getOrElse("default", Map.empty[String, String]) ++ all.getOrElse(lang.code, Map.empty[String, String])
+    // the account pages are made on the server
+    Json.toJson(texts.filterNot(_._1.startsWith("account."))).toString
       .replace("</", "<\\/")
   }
 
@@ -239,12 +243,14 @@ class Application @Inject()(
 
   val loginProviders = config.get[Seq[String]]("scalafiddle.loginProviders").map(AllLoginProviders.providers)
 
+  private def passwordProvider = if (accounts.isOn) Seq(AllLoginProviders.providers(AccountService.Provider)) else Nil
+
   def autowireApi(path: String) = silhouette.UserAwareAction.async { implicit request =>
     // CSRF: the editor's own requests carry ApiHeader; another site's form or an opaque
     // frame cannot.
     if (!ApiGuard.allowed(request.headers)) Future.successful(Forbidden("Forbidden"))
     else {
-      val apiService: Api = new ApiService(persistence, request.identity, loginProviders)
+      val apiService: Api = new ApiService(persistence, request.identity, loginProviders ++ passwordProvider)
 
       // get the request body as JSON
       val b = request.body.asText.get

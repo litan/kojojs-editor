@@ -1,0 +1,10 @@
+@import scalafiddle.server.accounts.AccountSettings
+@(settings: AccountSettings)(implicit messages: Messages)
+<ul>
+@for(key <- Seq("without", "programs", "password", "github", "opened", "cookie", "use")) {<li>@messages("account.info." + key)</li>}
+@if(settings.unusedDays > 0) {<li>@messages("account.info.unused", settings.unusedDays)</li>}
+</ul>
+<h2>@messages("account.info.removeTitle")</h2>
+<p>@messages("account.info.remove")</p>
+@if(settings.contact.nonEmpty) {<p>@messages("account.info.contact") <a href="mailto:@settings.contact">@settings.contact</a></p>}
+@if(settings.responsible.nonEmpty) {<p>@messages("account.info.responsible") @settings.responsible</p>}

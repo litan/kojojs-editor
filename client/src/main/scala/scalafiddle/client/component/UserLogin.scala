@@ -16,6 +16,8 @@ object UserLogin {
 
     def render(props: Props): VdomElement = {
       val loginData = props.loginData()
+      // accounts with a user name and a password, if the server has them on
+      val hasAccounts = loginData.loginProviders.exists(_.exists(_.id == "password"))
       loginData.userInfo match {
         case Ready(userInfo) if userInfo.loggedIn =>
           div(cls := "userinfo")(
@@ -24,10 +26,14 @@ object UserLogin {
             div(cls := "ui basic button", onClick --> Callback(AppCircuit.dispatch(LoadUserFiddles)))(
               Icon.list,
               Messages("ui.myFiddles")),
+            a(href := "/account", div(cls := "ui basic button", Messages("ui.account"))).when(hasAccounts),
             a(href := "/signout", div(cls := "ui basic button", Messages("ui.signOut")))
           )
         case Ready(userInfo) if !userInfo.loggedIn =>
           loginData.loginProviders match {
+            case Ready(_) if hasAccounts =>
+              // a page with all ways to log in
+              a(href := "/account")(div(cls := "ui button login")(Messages("ui.signIn")))
             case Ready(loginProviders) if loginProviders.size == 1 =>
               val provider = loginProviders.head
               a(href := s"/authenticate/${provider.id}")(

@@ -1,0 +1,26 @@
+/* The account pages. The editor has main.less */
+* { box-sizing: border-box; }
+body { margin: 0; color: #222; background: #fff; font: 16px/1.5 Lato, "Helvetica Neue", Arial, Helvetica, sans-serif; }
+header { padding: 6px 12px; border-bottom: 1px solid #ddd; }
+header img { height: 40px; display: block; }
+main { max-width: 34em; margin: 0 auto; padding: 0 16px 24px; }
+h1 { font-size: 1.6em; }
+h2 { font-size: 1.2em; margin-top: 2em; }
+label { display: block; margin-top: 1em; font-weight: bold; }
+label.check { font-weight: normal; }
+input:not([type=checkbox]) { width: 100%; padding: 8px; font: inherit; border: 1px solid #888; border-radius: 4px; }
+button, .button { display: inline-block; margin: 1em 0.5em 0 0; padding: 8px 16px; font: inherit; color: #222; background: #fff; border: 1px solid #888; border-radius: 4px; text-decoration: none; cursor: pointer; }
+button:hover, .button:hover { background: #f0f0f0; }
+button.main { color: #fff; background: #1a5fb4; border-color: #1a5fb4; }
+button.main:hover { background: #164f96; }
+button.danger { color: #b00020; border-color: #b00020; }
+:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+.hint { margin: 0.2em 0; color: #555; font-size: 0.9em; overflow-wrap: anywhere; }
+.error { padding: 8px 12px; color: #fff; background: #b00020; border-radius: 4px; }
+.done { padding: 8px 12px; background: #a6eba6; border-radius: 4px; overflow-wrap: anywhere; }
+.found { border-top: 1px solid #ddd; }
+.found h2 { margin-top: 1em; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1em; }
+footer { max-width: 34em; margin: 0 auto; padding: 12px 16px; border-top: 1px solid #ddd; }
+footer a { margin-right: 1.5em; }
+a { color: #1a5fb4; }

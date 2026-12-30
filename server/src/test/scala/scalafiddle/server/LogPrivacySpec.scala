@@ -34,7 +34,7 @@ class LogPrivacySpec extends AnyFlatSpec with Matchers with BeforeAndAfterAll {
     logger.addAppender(events)
     try {
       val profile = CommonSocialProfile(LoginInfo("github", "424242"), None, None, Some("Test User"), Some("t@example.com"), Some("https://example.com/p"))
-      Await.result(new UserServiceImpl(persistence).save(profile), 15.seconds)
+      Await.result(new UserServiceImpl(persistence, null).save(profile), 15.seconds)
     } finally {
       logger.detachAppender(events)
       logger.setLevel(level)

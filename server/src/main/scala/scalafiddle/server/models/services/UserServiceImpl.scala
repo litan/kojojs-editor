@@ -14,9 +14,10 @@ import scala.concurrent.Future
 import scala.concurrent.duration._
 import scala.util.{Success, Try}
 import scalafiddle.server._
+import scalafiddle.server.accounts.AccountService
 import scalafiddle.server.models.User
 
-class UserServiceImpl @Inject()(@Named("persistence") persistence: ActorRef) extends UserService {
+class UserServiceImpl @Inject()(@Named("persistence") persistence: ActorRef, accounts: AccountService) extends UserService {
   implicit val timeout = Timeout(15.seconds)
   val log              = Logger(getClass)
 
@@ -77,7 +78,8 @@ class UserServiceImpl @Inject()(@Named("persistence") persistence: ActorRef) ext
   }
 
   override def retrieve(loginInfo: LoginInfo): Future[Option[User]] = {
-    ask(persistence, FindUserLogin(loginInfo)).mapTo[Try[User]].map {
+    if (loginInfo.providerID == AccountService.Provider) accounts.retrieve(loginInfo)
+    else ask(persistence, FindUserLogin(loginInfo)).mapTo[Try[User]].map {
       case Success(user) =>
         Some(user)
       case _ =>

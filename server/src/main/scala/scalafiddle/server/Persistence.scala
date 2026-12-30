@@ -9,7 +9,7 @@ import play.silhouette.api.LoginInfo
 import play.api.Configuration
 import slick.basic.DatabaseConfig
 import slick.jdbc.JdbcProfile
-import slick.dbio.{DBIOAction, NoStream}
+import slick.dbio.{DBIO, DBIOAction, NoStream}
 
 import scala.util.{Failure, Success, Try}
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -62,6 +62,9 @@ case class AddAccess(fiddleId: String, version: Int, userId: Option[String], emb
 case class FindAccesses(fiddleId: String)
 
 case class FindAccessesBetween(startTime: Long, endTime: Long = System.currentTimeMillis())
+
+/** Runs what another part, such as the accounts, wants done in the database, in one transaction. */
+case class RunInTransaction[T](action: FiddleDAL => DBIO[T])
 
 class Persistence @Inject()(config: Configuration) extends Actor with ActorLogging {
   val dbConfig = DatabaseConfig.forConfig[JdbcProfile](config.get[String]("scalafiddle.dbConfig"))
@@ -244,6 +247,13 @@ class Persistence @Inject()(config: Configuration) extends Actor with ActorLoggi
 
     case FindAccesses(fiddleId) =>
       runAndReply(dal.findAccesses(fiddleId))(Success(_)) pipeTo sender()
+
+    case RunInTransaction(action) =>
+      import dbConfig.profile.api._
+      // no statement in the log: it could hold personal data
+      db.run(action(dal).transactionally).map(Success(_)).recover {
+        case e: Throwable => Failure(e)
+      } pipeTo sender()
 
     case FindAccessesBetween(startTime, endTime) =>
       runAndReply(dal.findAccesses(startTime, endTime))(Success(_)) pipeTo sender()
