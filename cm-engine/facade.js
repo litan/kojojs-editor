@@ -15,6 +15,7 @@ import {StreamLanguage, syntaxHighlighting, defaultHighlightStyle, bracketMatchi
 import {scala} from "@codemirror/legacy-modes/mode/clike";
 import {autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, startCompletion} from "@codemirror/autocomplete";
 import {setDiagnostics, lintGutter} from "@codemirror/lint";
+import {search, searchKeymap, openSearchPanel} from "@codemirror/search";
 
 // Characters that can be part of an identifier (Unicode aware).
 const wordChar = "[\\p{L}\\p{N}_$]";
@@ -49,6 +50,11 @@ const theme = EditorView.theme({
   ".cm-gutters": {backgroundColor: "#f3f3f3", color: "#888888", border: "none"},
   ".cm-activeLineGutter": {backgroundColor: "#e8f2fe"},
   ".cm-activeLine": {backgroundColor: "#e8f2fe55"},
+  ".cm-panels": {backgroundColor: "#f3f3f3", color: "#000000"},
+  ".cm-panels-top": {borderBottom: "1px solid #dddddd"},
+  // room for the close button, which is on top of the panel's right edge
+  ".cm-panel.cm-search": {fontSize: "14px", padding: "4px 28px 4px 6px"},
+  ".cm-panel.cm-search [name=close]": {fontSize: "20px", padding: "0 6px"},
   ".extra-keyword": {color: "#7f0055", fontWeight: "bold"}
 });
 
@@ -86,6 +92,20 @@ const aceIndent = Prec.high(indentService.of((cx, pos) => {
   }
   return indent;
 }));
+
+// Ace opened its search box with the replace field on Ctrl-H (Cmd-Alt-F on macOS). CodeMirror has both
+// fields in one panel: open it and go to the replace field.
+function openReplace(view) {
+  openSearchPanel(view);
+  const field = view.dom.querySelector(".cm-search [name=replace]");
+  if (field) { field.focus(); field.select(); }
+  return true;
+}
+const replaceKey = {key: "Ctrl-h", mac: "Cmd-Alt-f", run: openReplace, scope: "editor search-panel", preventDefault: true};
+
+// Enter in the replace field replaces the next match, also with Ctrl or Cmd. That key is the host's (Compile,
+// see below), so the panel leaves it alone.
+const hostKey = {key: "Mod-Enter", run: () => true, scope: "search-panel"};
 
 export function create(el, options) {
   let inputCb = null;
@@ -148,9 +168,10 @@ export function create(el, options) {
     StreamLanguage.define(scala), syntaxHighlighting(defaultHighlightStyle),
     ...(extraKeywords.length ? [extraKeywordPlugin(extraKeywords)] : []),
     autocompletion({override: [source], activateOnTyping: true}),
+    search({top: true}),
     EditorView.updateListener.of((u) => { if (u.docChanged && inputCb) inputCb(); }),
     theme,
-    keymap.of([...closeBracketsKeymap, ...baseKeys, ...historyKeymap, ...completionKeymap, indentWithTab])
+    keymap.of([...closeBracketsKeymap, replaceKey, hostKey, ...searchKeymap, ...baseKeys, ...historyKeymap, ...completionKeymap, indentWithTab])
   ];
   const view = new EditorView({parent: el, state: EditorState.create({doc: "", extensions})});
 
@@ -188,6 +209,8 @@ export function create(el, options) {
     // `name` is the signature, `value` the name to insert.
     setCompleter: (f) => { completer = f; },
     complete: () => startCompletion(view),
+    // The search panel, for a button on the page: not everyone knows about Ctrl-F.
+    find: () => { openSearchPanel(view); },
     undo: () => undo(view),
     // for tests and debugging; the Scala side does not use it
     _view: view

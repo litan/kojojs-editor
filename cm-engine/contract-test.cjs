@@ -183,6 +183,46 @@ const same = (a, b) => JSON.stringify(a.slice().sort()) === JSON.stringify(b.sli
   gl = await withOptions({indent: 99}, "x", 0, ["Home", "Tab"]);
   check("an invalid indent (99) falls back to 2", indentOf(gl[0]) === 2, gl[0]);
 
+  // search and replace, as in Ace: Ctrl+F, Ctrl+H, Escape. Ctrl+Enter is left to the host in the panel too.
+  await p.evaluate(() => {
+    const d = document.createElement("div"); d.style.cssText = "position:absolute;inset:0;background:#fff"; document.body.appendChild(d);
+    window.m4 = EditorEngine.create(d); window.m4.setValue("forward(10)\nright(90)\nforward(20)\nForward"); window.m4.moveCursorTo(0, 0); window.m4.focus();
+  });
+  const panel = () => p.evaluate(() => {
+    const s = window.m4._view.dom.querySelector(".cm-search"), a = document.activeElement;
+    return {open: !!s, top: !!(s && s.closest(".cm-panels-top")), field: s && s.contains(a) ? a.name : null};
+  });
+  const text4 = () => p.evaluate(() => window.m4.getValue());
+  const selected = () => p.evaluate(() => { const s = window.m4._view.state, r = s.selection.main; return [r.from, s.sliceDoc(r.from, r.to)]; });
+  await p.keyboard.press("Control+f");
+  let s4 = await panel();
+  check("Ctrl+F opens the search panel at the top, with the search field focused", s4.open && s4.top && s4.field === "search", s4);
+  await p.keyboard.type("forward"); await p.keyboard.press("Enter");
+  let f4 = await selected();
+  await p.keyboard.press("Enter");
+  let f5 = await selected();
+  check("Enter goes to the next match", f4[1] === "forward" && f5[1] === "forward" && f4[0] !== f5[0], [f4, f5]);
+  await p.keyboard.press("Control+h");
+  s4 = await panel();
+  check("Ctrl+H goes to the replace field", s4.field === "replace", s4);
+  await p.keyboard.type("back");
+  await p.evaluate(() => window.m4._view.dom.querySelector(".cm-search [name=replaceAll]").click());
+  check("replace all replaces every match", (await text4()) === "back(10)\nright(90)\nback(20)\nback", await text4());
+  await p.evaluate(() => { window.m4.undo(); window.m4._view.dom.querySelector(".cm-search [name=replace]").focus(); });
+  await p.keyboard.press("Control+Enter"); await p.keyboard.press("Control+Enter");
+  check("Ctrl+Enter in the replace field replaces nothing", (await text4()).startsWith("forward(10)") && !(await text4()).includes("back"), await text4());
+  check("one undo takes back all of it", (await text4()) === "forward(10)\nright(90)\nforward(20)\nForward", await text4());
+  await p.keyboard.press("Escape");
+  s4 = await panel();
+  check("Escape closes the panel and gives the focus back to the editor", !s4.open && (await p.evaluate(() => window.m4._view.hasFocus)), s4);
+  await p.keyboard.press("Control+h");
+  s4 = await panel();
+  check("Ctrl+H from the text opens the panel in the replace field", s4.open && s4.field === "replace", s4);
+  await p.keyboard.press("Escape");
+  await p.evaluate(() => { document.activeElement.blur(); window.m4.find(); });
+  s4 = await panel();
+  check("find() opens the panel with the search field focused", s4.open && s4.field === "search", s4);
+
   check("no page errors", errors.length === 0, errors);
   await b.close();
   console.log(count + " checks, " + failed + " failed");
