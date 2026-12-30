@@ -7,7 +7,7 @@ import scala.util.Try
 import scalafiddle.shared.{FiddleData, FiddleId, FiddleVersions, Library}
 
 /**
-  * My fiddles for visitors who are not logged in: the browser remembers which programs were saved in it.
+  * The programs in My fiddles that were saved without log in: the browser remembers which programs were saved in it.
   * Only the list is here. The programs are on the server, where anybody with the link can open them.
   *
   * Without localStorage, or with something unexpected in it, the list is empty. Saving works anyway.

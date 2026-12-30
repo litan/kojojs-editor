@@ -2,6 +2,7 @@ package scalafiddle.client
 
 import autowire._
 import diode._
+import diode.data.{Empty, Failed, Pending, Pot, Ready}
 import org.scalajs.dom
 import org.scalajs.dom.ext.Ajax
 import upickle.default._
@@ -33,7 +34,10 @@ case class ServerError(message: String) extends Action
 
 case object LoadUserFiddles extends Action
 
-case class UserFiddlesUpdated(fiddles: Seq[FiddleVersions]) extends Action
+case class UserFiddlesUpdated(fiddles: Pot[Seq[FiddleVersions]]) extends Action
+
+/** Opens the tab with the programs in the account, or the one with the programs in this browser. */
+case class ShowUserFiddles(account: Boolean) extends Action
 
 case object ClearLocalFiddles extends Action
 
@@ -119,17 +123,24 @@ class CompilerHandler[M](modelRW: ModelRW[M, OutputData], loggedIn: ModelR[M, Bo
       updated(CompilerData(CompilerStatus.Error, None, Nil, Some(message), ""))
 
     case LoadUserFiddles =>
-      if (loggedIn())
-        effectOnly(Effect(AjaxClient[Api].listFiddles().call().map(UserFiddlesUpdated)))
-      else
-        updated(UserFiddleData(LocalFiddles.list(), local = true, beforeList))
+      if (loggedIn()) {
+        val load = AjaxClient[Api].listFiddles().call().map(fiddles => UserFiddlesUpdated(Ready(fiddles))).recover {
+          case e: Throwable => UserFiddlesUpdated(Failed(e))
+        }
+        updated(UserFiddleData(LocalFiddles.list(), Pending(), showAccount = true, beforeList), Effect(load))
+      } else
+        updated(UserFiddleData(LocalFiddles.list(), Empty, showAccount = false, beforeList))
 
+    // the answer may come when the list is already closed
     case UserFiddlesUpdated(fiddles) =>
-      updated(UserFiddleData(fiddles, local = false, beforeList))
+      updateList(_.copy(account = fiddles))
+
+    case ShowUserFiddles(account) =>
+      updateList(_.copy(showAccount = account))
 
     case ClearLocalFiddles =>
       LocalFiddles.clear()
-      updated(UserFiddleData(LocalFiddles.list(), local = true, beforeList))
+      updateList(_.copy(local = LocalFiddles.list()))
 
     // a program that was compiled runs again, without being compiled again
     case CloseUserFiddles =>
@@ -137,6 +148,11 @@ class CompilerHandler[M](modelRW: ModelRW[M, OutputData], loggedIn: ModelR[M, Bo
 
     case ShowHelp(url) =>
       updated(ScalaFiddleHelp(url))
+  }
+
+  private def updateList(change: UserFiddleData => UserFiddleData): ActionResult[M] = value match {
+    case list: UserFiddleData => updated(change(list))
+    case _                    => noChange
   }
 
   private def beforeList: OutputData = value match {

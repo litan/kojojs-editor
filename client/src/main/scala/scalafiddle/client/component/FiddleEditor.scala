@@ -1,6 +1,6 @@
 package scalafiddle.client.component
 
-import diode.data.Ready
+import diode.data.{Failed, Pot, Ready}
 import diode.react.ModelProxy
 import diode.{Action, ModelR, ModelRO}
 import japgolly.scalajs.react._
@@ -166,59 +166,13 @@ object FiddleEditor {
                     src := s"/resultframe?theme=light"
                   )
                 )
-              case UserFiddleData(fiddles, local, _) =>
-                val libMap = props
-                  .data()
-                  .available
-                  .map { lib =>
-                    Library.stringify(lib) -> lib.name
-                  }
-                  .toMap
+              case list: UserFiddleData =>
                 div(key := "list", cls := "output")(
                   div(id := "output")(
                     div(cls := "ui basic button", onClick --> props.dispatch(CloseUserFiddles))(
                       Messages("ui.closeFiddles")),
                     h1(Messages("ui.myFiddles")),
-                    p(cls := "local-fiddles")(Messages("ui.localFiddles")).when(local),
-                    div(
-                      cls := "ui basic button",
-                      onClick --> CallbackTo(dom.window.confirm(Messages("ui.clearLocalFiddlesConfirm")))
-                        .flatMap(yes => props.dispatch(ClearLocalFiddles).when_(yes))
-                    )(Messages("ui.clearLocalFiddles")).when(local && fiddles.nonEmpty),
-                    if (fiddles.isEmpty) {
-                      p(Messages("ui.noFiddles"))
-                    } else {
-                      table(cls := "ui celled table fiddle-list")(
-                        thead(
-                          tr(
-                            th(Messages("ui.col.id"), width := "10%"),
-                            th(Messages("ui.col.name")),
-                            th(Messages("ui.col.versions")),
-                            th(Messages("ui.col.latestUpdate")),
-                            th(Messages("ui.col.libs"), width := "20%")
-                          )
-                        ),
-                        tbody(
-                          fiddles.toTagMod {
-                            fiddle =>
-                              def fLink(version: Int)(content: TagMod*) =
-                                a(href := s"/sf/${fiddle.id}/$version")(content: _*)
-                              val versions = (0 to fiddle.latestVersion)
-                                .flatMap(v => Seq[TagMod](fLink(v)(v.toString), span(" | ")))
-                                .init
-                                .toTagMod
-
-                              tr(
-                                td(fLink(fiddle.latestVersion)(fiddle.id)),
-                                td(fLink(fiddle.latestVersion)(if (fiddle.name.isEmpty) "<no name>" else fiddle.name)),
-                                td(versions),
-                                td(cls := "time", LocalTime.format(new js.Date(fiddle.updated))),
-                                td(fiddle.libraries.flatMap(libMap.get).mkString(", "))
-                              )
-                          }
-                        )
-                      )
-                    }
+                    userFiddles(props, list)
                   ),
                   iframe.ref(resultRef = _)(
                     id := "resultframe",
@@ -280,6 +234,103 @@ object FiddleEditor {
           )
         )
       )
+    }
+
+    /** The programs saved in this browser and those in the account, in a tab each. */
+    private def userFiddles(props: Props, lists: UserFiddleData): vdom.VdomElement = {
+      import japgolly.scalajs.react.vdom.all._
+
+      val loginData = props.loginData()
+      // without a way to log in there are no accounts to tell about
+      val hasAccounts = loginData.isLoggedIn || loginData.loginProviders.exists(_.nonEmpty)
+      val showAccount = lists.showAccount && hasAccounts
+
+      def tab(account: Boolean, name: String, size: Option[Int]) =
+        button(
+          cls := (if (account == showAccount) "active item" else "item"),
+          role := "tab",
+          aria.selected := (account == showAccount),
+          onClick --> props.dispatch(ShowUserFiddles(account))
+        )(name + size.fold("")(n => s" ($n)"))
+
+      div(cls := "my-fiddles")(
+        div(cls := "ui tabular menu", role := "tablist")(
+          tab(account = false, Messages("ui.tab.localFiddles"), Some(lists.local.size)),
+          tab(account = true, Messages("ui.tab.accountFiddles"), lists.account.toOption.map(_.size)).when(hasAccounts)
+        ),
+        if (showAccount) accountFiddles(props, lists.account, loginData) else localFiddles(props, lists.local)
+      )
+    }
+
+    private def localFiddles(props: Props, fiddles: Seq[FiddleVersions]): vdom.VdomElement = {
+      import japgolly.scalajs.react.vdom.all._
+
+      div(role := "tabpanel")(
+        p(cls := "local-fiddles")(Messages("ui.localFiddles")),
+        div(
+          cls := "ui basic button",
+          onClick --> CallbackTo(dom.window.confirm(Messages("ui.clearLocalFiddlesConfirm")))
+            .flatMap(yes => props.dispatch(ClearLocalFiddles).when_(yes))
+        )(Messages("ui.clearLocalFiddles")).when(fiddles.nonEmpty),
+        fiddleTable(props, fiddles)
+      )
+    }
+
+    private def accountFiddles(props: Props, account: Pot[Seq[FiddleVersions]], loginData: LoginData): vdom.VdomElement = {
+      import japgolly.scalajs.react.vdom.all._
+
+      div(role := "tabpanel")(
+        account match {
+          case Ready(fiddles) =>
+            TagMod(
+              p(cls := "account-fiddles")(Messages("ui.accountFiddles", loginData.userInfo.map(_.name).getOrElse(""))),
+              fiddleTable(props, fiddles)
+            )
+          case Failed(_)                 => p(Messages("ui.accountFiddlesFailed"))
+          case _ if loginData.isLoggedIn => img(src := "/assets/images/wait-ring.gif")
+          case _                         => p(Messages("ui.accountFiddlesSignIn"))
+        }
+      )
+    }
+
+    private def fiddleTable(props: Props, fiddles: Seq[FiddleVersions]): vdom.VdomElement = {
+      import japgolly.scalajs.react.vdom.all._
+
+      val libMap = props.data().available.map(lib => Library.stringify(lib) -> lib.name).toMap
+
+      if (fiddles.isEmpty) {
+        p(Messages("ui.noFiddles"))
+      } else {
+        table(cls := "ui celled table fiddle-list")(
+          thead(
+            tr(
+              th(Messages("ui.col.id"), width := "10%"),
+              th(Messages("ui.col.name")),
+              th(Messages("ui.col.versions")),
+              th(Messages("ui.col.latestUpdate")),
+              th(Messages("ui.col.libs"), width := "20%")
+            )
+          ),
+          tbody(
+            fiddles.toTagMod { fiddle =>
+              def fLink(version: Int)(content: TagMod*) =
+                a(href := s"/sf/${fiddle.id}/$version")(content: _*)
+              val versions = (0 to fiddle.latestVersion)
+                .flatMap(v => Seq[TagMod](fLink(v)(v.toString), span(" | ")))
+                .init
+                .toTagMod
+
+              tr(
+                td(fLink(fiddle.latestVersion)(fiddle.id)),
+                td(fLink(fiddle.latestVersion)(if (fiddle.name.isEmpty) "<no name>" else fiddle.name)),
+                td(versions),
+                td(cls := "time", LocalTime.format(new js.Date(fiddle.updated))),
+                td(fiddle.libraries.flatMap(libMap.get).mkString(", "))
+              )
+            }
+          )
+        )
+      }
     }
 
     def frameLoaded(e: SyntheticEvent[HTMLIFrameElement]): Callback = Callback {

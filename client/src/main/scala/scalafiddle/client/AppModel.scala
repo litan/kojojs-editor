@@ -28,12 +28,17 @@ case class CompilerData(
 ) extends OutputData
 
 /**
-  * @param local the list is from this browser, not from the user's account
+  * My fiddles: two lists, each in a tab of its own.
+  *
+  * @param local the programs saved in this browser without log in
+  * @param account the programs saved in the user's account, empty when nobody is logged in
+  * @param showAccount which of the tabs is open
   * @param before what the list covers, shown again when the list is closed
   */
 case class UserFiddleData(
-    fiddles: Seq[FiddleVersions],
-    local: Boolean,
+    local: Seq[FiddleVersions],
+    account: Pot[Seq[FiddleVersions]],
+    showAccount: Boolean,
     before: OutputData
 ) extends OutputData
 
