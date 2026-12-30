@@ -138,6 +138,7 @@ object FiddleEditor {
             UserLogin(props.loginData)
           )
         ),
+        SiteNotice(),
         div(cls := "main")(
           Sidebar(props.data),
           div(cls := "editor-area")(

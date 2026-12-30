@@ -82,6 +82,9 @@ The default keys are public, in this repository. With them, anyone can make a va
 The bottom of the page says who hosts it. Give your own `scalafiddle.hostName` and `scalafiddle.hostURL`, or an empty name to leave it out.
 If you run a changed version, `scalafiddle.sourceURL = "https://..."` adds a link to its source code there.
 
+To tell all visitors something, such as that programs may be removed, set `scalafiddle.notice.default = "..."`, and `scalafiddle.notice.sv` and so on for other languages.
+It is shown at the top of the page until the visitor closes it.
+
 The router and the compilers read environment variables. Put them in `/etc/kojo/kojo.env`, also readable only by those who need it:
 
 ```

@@ -551,3 +551,19 @@ pre.error {
 ::-webkit-scrollbar-track {
   background: #eee;
 }
+
+.full-screen > .site-notice {
+  display: flex;
+  align-items: center;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 6px 12px;
+  background-color: #fff8db;
+  border-bottom: 1px solid #e0d6a8;
+  font-family: 'Lato', 'Helvetica Neue', Arial, Helvetica, sans-serif;
+
+  > p {
+    flex: 1 1 0;
+    margin: 0 12px 0 0;
+  }
+}

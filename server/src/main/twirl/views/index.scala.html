@@ -1,4 +1,4 @@
-@(title: String, fiddleData: String, fiddleId: Option[String], messages: String, editorOptions: String)(implicit config: play.api.Configuration, env: play.api.Environment)
+@(title: String, fiddleData: String, fiddleId: Option[String], messages: String, editorOptions: String, notice: String)(implicit config: play.api.Configuration, env: play.api.Environment)
 
 <!DOCTYPE html>
 
@@ -48,6 +48,7 @@
           cfg.hostName = @Html(play.api.libs.json.Json.toJson(config.get[String]("scalafiddle.hostName")).toString);
           cfg.hostURL = "@config.get[String]("scalafiddle.hostURL")";
           cfg.sourceURL ="@config.get[String]("scalafiddle.sourceURL")";
+          cfg.notice = @Html(notice);
           cfg.scalaVersions = @Html(config.get[Seq[String]]("scalafiddle.scalaVersions").mkString("[\"","\",\"","\"]"));
           window.ScalaFiddleConfig = cfg;
           window.ScalaFiddleData = @Html(fiddleData);

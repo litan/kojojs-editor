@@ -44,6 +44,9 @@ object Application {
     * Windows that a program opens stay in the sandbox too. */
   val resultFramePolicy = "sandbox allow-scripts allow-popups allow-modals"
 
+  def noticeFor(notices: Map[String, String], lang: String): String =
+    notices.get(lang).orElse(notices.get("default")).getOrElse("")
+
   /** JSON that can stand inside a script element: no `<`, and no line separators that end a JavaScript string. */
   def jsonForScript(json: String): String =
     json.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
@@ -87,6 +90,8 @@ class Application @Inject()(
   val defaultSource = config.get[String]("scalafiddle.defaultSource")
   val langTurtles   = config.get[Map[String, String]]("scalafiddle.langTurtles")
 
+  val notices       = config.get[Map[String, String]]("scalafiddle.notice")
+
   val langScalaVersions = config.get[Map[String, String]]("scalafiddle.langScalaVersions")
 
   val langKeywords      = config.get[Map[String, Seq[String]]]("scalafiddle.langKeywords")
@@ -98,6 +103,10 @@ class Application @Inject()(
   // The Scala version label of a new fiddle: the one set for the language, else the default.
   private def scalaVersionFor(lang: Option[Lang]): String =
     lang.flatMap(l => langScalaVersions.get(l.code)).getOrElse(config.get[String]("scalafiddle.defaultScalaVersion"))
+
+  // The notice of this site in that language, as a JSON string for the page
+  private def noticeJson(lang: Lang): String =
+    Application.jsonForScript(Json.toJson(Application.noticeFor(notices, lang.code)).toString)
 
   // The source of a new fiddle: defaultSource with the turtle wrapper for the language. A fiddle that
   // was saved keeps the wrapper it was saved with.
@@ -141,7 +150,7 @@ class Application @Inject()(
     loadFiddle(fiddleId, version.toInt, source, Some(lang)).map {
       case Success(fd) =>
         val fdJson = Application.jsonForScript(write(fd))
-        val page = Ok(views.html.index("Kojo Fiddle", fdJson, if (fiddleId.nonEmpty) Some(s"$fiddleId/$version") else None, messagesJson(lang), editorOptions(lang)))
+        val page = Ok(views.html.index("Kojo Fiddle", fdJson, if (fiddleId.nonEmpty) Some(s"$fiddleId/$version") else None, messagesJson(lang), editorOptions(lang), noticeJson(lang)))
           .withHeaders(CACHE_CONTROL -> Application.pageCache)
         // remember an explicit ?lang= in the language cookie
         if (request.getQueryString("lang").isDefined) messagesApi.setLang(page, lang) else page
