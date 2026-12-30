@@ -54,7 +54,7 @@ class SameSiteFilterSpec extends AnyWordSpec with Matchers {
       result.newCookies.map(_.sameSite) shouldBe Seq(Some(Cookie.SameSite.Lax))
     }
     "be registered in Filters (if removed, cookies go out without the attribute again)" in {
-      new Filters(null, null, null, filter).filters should contain(filter)
+      new Filters(null, null, null, null, filter).filters should contain(filter)
     }
   }
 }
