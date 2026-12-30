@@ -22,13 +22,17 @@ object FiddleEditor {
   private var resultRef: dom.raw.HTMLIFrameElement = _
 
   // A frame with its own origin needs permission to play sound after a click in the editor.
-  // Set here since this React version drops the attribute. Takes effect when the frame loads, so a new frame starts over.
+  // Set here since this React version drops the attribute. Takes effect when the frame loads again, see needsReload.
   private def setCodeFrame(frame: dom.raw.HTMLIFrameElement): Unit = {
     resultRef = frame
-    if (frame != null && !frame.hasAttribute("allow")) {
-      frame.setAttribute("allow", "autoplay *; fullscreen *; gamepad *")
-      frame.src = frame.src
-    }
+    if (frame != null) frame.setAttribute("allow", "autoplay *; fullscreen *; gamepad *")
+  }
+
+  /** True once for each new code frame: its first load began before it had its permissions. */
+  private def needsReload(frame: HTMLIFrameElement): Boolean = {
+    val needed = frame.hasAttribute("allow") && !frame.hasAttribute("data-reloaded")
+    if (needed) frame.setAttribute("data-reloaded", "true")
+    needed
   }
 
   case class EditorBinding(name: String, keys: String, action: () => Any)
@@ -274,10 +278,14 @@ object FiddleEditor {
     def frameLoaded(e: SyntheticEvent[HTMLIFrameElement]): Callback = Callback {
       val frame = e.target
       // println("Frame loaded")
-      frameReady = true
-      // send pending messages
-      pendingMessages.reverse.foreach(msg => frame.contentWindow.postMessage(msg, "*"))
-      pendingMessages = Nil
+      if (needsReload(frame))
+        frame.src = frame.src
+      else {
+        frameReady = true
+        // send pending messages
+        pendingMessages.reverse.foreach(msg => frame.contentWindow.postMessage(msg, "*"))
+        pendingMessages = Nil
+      }
     }
 
     def updated: Callback = {
