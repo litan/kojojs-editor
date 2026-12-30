@@ -23,34 +23,41 @@ object UserLogin {
           div(cls := "userinfo")(
             img(cls := "author", src := userInfo.avatarUrl.getOrElse("/assets/images/anon.png")),
             div(cls := "username", userInfo.name),
-            div(cls := "ui basic button", onClick --> Callback(AppCircuit.dispatch(LoadUserFiddles)))(
-              Icon.list,
-              Messages("ui.myFiddles")),
+            myFiddles,
             a(href := "/account", div(cls := "ui basic button", Messages("ui.account"))).when(hasAccounts),
             a(href := "/signout", div(cls := "ui basic button", Messages("ui.signOut")))
           )
         case Ready(userInfo) if !userInfo.loggedIn =>
-          loginData.loginProviders match {
-            case Ready(_) if hasAccounts =>
-              // a page with all ways to log in
-              a(href := "/account")(div(cls := "ui button login")(Messages("ui.signIn")))
-            case Ready(loginProviders) if loginProviders.size == 1 =>
-              val provider = loginProviders.head
-              a(href := s"/authenticate/${provider.id}")(
-                div(cls := "ui button login")(
-                  img(src := provider.logoUrl),
-                  Messages("ui.signInWith", provider.name)
-                ))
-            case Ready(loginProviders) =>
-              Dropdown("top basic button embed-options", span(Messages("ui.signIn"), Icon.caretDown))(_ =>
-                div(cls := "menu", display.block)(div(Messages("ui.loginProviders"))))
-            case _ =>
-              div(img(src := "/assets/images/wait-ring.gif"))
-          }
+          div(cls := "userinfo")(myFiddles, waysToLogIn(loginData, hasAccounts))
         case _ =>
           div(img(src := "/assets/images/wait-ring.gif"))
       }
     }
+
+    /** For everybody: without log in, the list is in the browser. */
+    private def myFiddles: VdomElement =
+      div(cls := "ui basic button", onClick --> Callback(AppCircuit.dispatch(LoadUserFiddles)))(
+        Icon.list,
+        Messages("ui.myFiddles"))
+
+    private def waysToLogIn(loginData: LoginData, hasAccounts: Boolean): VdomElement =
+      loginData.loginProviders match {
+        case Ready(_) if hasAccounts =>
+          // a page with all ways to log in
+          a(href := "/account")(div(cls := "ui button login")(Messages("ui.signIn")))
+        case Ready(loginProviders) if loginProviders.size == 1 =>
+          val provider = loginProviders.head
+          a(href := s"/authenticate/${provider.id}")(
+            div(cls := "ui button login")(
+              img(src := provider.logoUrl),
+              Messages("ui.signInWith", provider.name)
+            ))
+        case Ready(loginProviders) =>
+          Dropdown("top basic button embed-options", span(Messages("ui.signIn"), Icon.caretDown))(_ =>
+            div(cls := "menu", display.block)(div(Messages("ui.loginProviders"))))
+        case _ =>
+          div(img(src := "/assets/images/wait-ring.gif"))
+      }
 
     def mounted(props: Props): Callback = {
       Callback {
