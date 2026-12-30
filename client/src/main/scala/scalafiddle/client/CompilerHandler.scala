@@ -35,6 +35,10 @@ case object LoadUserFiddles extends Action
 
 case class UserFiddlesUpdated(fiddles: Seq[FiddleVersions]) extends Action
 
+case object ClearLocalFiddles extends Action
+
+case object CloseUserFiddles extends Action
+
 object CompilerHandler {
 
   /** Milliseconds. The compiler server answers within 30 s, also when it has to give up. */
@@ -50,7 +54,7 @@ object CompilerHandler {
   }
 }
 
-class CompilerHandler[M](modelRW: ModelRW[M, OutputData]) extends ActionHandler(modelRW) {
+class CompilerHandler[M](modelRW: ModelRW[M, OutputData], loggedIn: ModelR[M, Boolean]) extends ActionHandler(modelRW) {
 
   case class CompilationResponse(jsCode: Option[String], annotations: Seq[EditorAnnotation], log: String)
 
@@ -115,13 +119,29 @@ class CompilerHandler[M](modelRW: ModelRW[M, OutputData]) extends ActionHandler(
       updated(CompilerData(CompilerStatus.Error, None, Nil, Some(message), ""))
 
     case LoadUserFiddles =>
-      effectOnly(Effect(AjaxClient[Api].listFiddles().call().map(UserFiddlesUpdated)))
+      if (loggedIn())
+        effectOnly(Effect(AjaxClient[Api].listFiddles().call().map(UserFiddlesUpdated)))
+      else
+        updated(UserFiddleData(LocalFiddles.list(), local = true, beforeList))
 
     case UserFiddlesUpdated(fiddles) =>
-      updated(UserFiddleData(fiddles))
+      updated(UserFiddleData(fiddles, local = false, beforeList))
+
+    case ClearLocalFiddles =>
+      LocalFiddles.clear()
+      updated(UserFiddleData(LocalFiddles.list(), local = true, beforeList))
+
+    // a program that was compiled runs again, without being compiled again
+    case CloseUserFiddles =>
+      updated(beforeList)
 
     case ShowHelp(url) =>
       updated(ScalaFiddleHelp(url))
+  }
+
+  private def beforeList: OutputData = value match {
+    case list: UserFiddleData => list.before
+    case other                => other
   }
 
   def encodeSource(source: String): String = {

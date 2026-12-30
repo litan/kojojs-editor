@@ -28,8 +28,14 @@ case class UpdateId(fiddleId: FiddleId, silent: Boolean = false) extends Action
 
 case class ShowHelp(url: String) extends Action
 
-class FiddleHandler[M](modelRW: ModelRW[M, FiddleData], fidRW: ModelRW[M, Option[FiddleId]])
+class FiddleHandler[M](modelRW: ModelRW[M, FiddleData], fidRW: ModelRW[M, Option[FiddleId]], loggedIn: ModelR[M, Boolean])
     extends ActionHandler(modelRW) {
+
+  /** What to do when the server has saved a program. My fiddles comes from the server for a user who is logged in. */
+  private def saved(id: FiddleId, fiddle: FiddleData): Action = {
+    if (!loggedIn()) LocalFiddles.remember(id, fiddle)
+    UpdateId(id)
+  }
 
   override def handle = {
     case SelectLibrary(lib) =>
@@ -51,7 +57,7 @@ class FiddleHandler[M](modelRW: ModelRW[M, FiddleData], fidRW: ModelRW[M, Option
       val newFiddle = value.copy(sourceCode = source, available = Seq.empty)
       val saveF: Future[Action] = AjaxClient[Api].save(newFiddle).call().map {
         case Right(fid) =>
-          UpdateId(fid)
+          saved(fid, newFiddle)
         case Left(error) =>
           NoAction
       }
@@ -62,7 +68,7 @@ class FiddleHandler[M](modelRW: ModelRW[M, FiddleData], fidRW: ModelRW[M, Option
         val newFiddle = value.copy(sourceCode = source, available = Seq.empty)
         val updateF: Future[Action] = AjaxClient[Api].update(newFiddle, fidRW().get.id).call().map {
           case Right(fid) =>
-            UpdateId(fid)
+            saved(fid, newFiddle)
           case Left(error) =>
             NoAction
         }
@@ -76,7 +82,7 @@ class FiddleHandler[M](modelRW: ModelRW[M, FiddleData], fidRW: ModelRW[M, Option
         val newFiddle = value.copy(sourceCode = source, available = Seq.empty)
         val forkF: Future[Action] = AjaxClient[Api].fork(newFiddle, fidRW().get.id, fidRW().get.version).call().map {
           case Right(fid) =>
-            UpdateId(fid)
+            saved(fid, newFiddle)
           case Left(error) =>
             NoAction
         }

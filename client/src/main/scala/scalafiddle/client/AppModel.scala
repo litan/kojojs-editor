@@ -27,8 +27,14 @@ case class CompilerData(
     log: String
 ) extends OutputData
 
+/**
+  * @param local the list is from this browser, not from the user's account
+  * @param before what the list covers, shown again when the list is closed
+  */
 case class UserFiddleData(
-    fiddles: Seq[FiddleVersions]
+    fiddles: Seq[FiddleVersions],
+    local: Boolean,
+    before: OutputData
 ) extends OutputData
 
 case class ScalaFiddleHelp(url: String) extends OutputData
@@ -36,7 +42,9 @@ case class ScalaFiddleHelp(url: String) extends OutputData
 case class LoginData(
     userInfo: Pot[UserInfo],
     loginProviders: Pot[Seq[LoginProvider]]
-)
+) {
+  def isLoggedIn: Boolean = userInfo.exists(_.loggedIn)
+}
 
 case class AppModel(
     navLocation: Page,

@@ -24,8 +24,9 @@ object AppCircuit extends Circuit[AppModel] with ReactConnector[AppModel] {
 
   override protected def actionHandler = composeHandlers(
     new FiddleHandler(zoomRW(_.fiddleData)((m, v) => m.copy(fiddleData = v)),
-                      zoomRW(_.fiddleId)((m, v) => m.copy(fiddleId = v))),
-    new CompilerHandler(zoomRW(_.outputData)((m, v) => m.copy(outputData = v))),
+                      zoomRW(_.fiddleId)((m, v) => m.copy(fiddleId = v)),
+                      zoom(_.loginData.isLoggedIn)),
+    new CompilerHandler(zoomRW(_.outputData)((m, v) => m.copy(outputData = v)), zoom(_.loginData.isLoggedIn)),
     new LoginHandler(zoomRW(_.loginData)((m, v) => m.copy(loginData = v))),
     navigationHandler
   )

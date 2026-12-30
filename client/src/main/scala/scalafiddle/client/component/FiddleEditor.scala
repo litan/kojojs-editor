@@ -22,10 +22,17 @@ object FiddleEditor {
   private var resultRef: dom.raw.HTMLIFrameElement = _
 
   // A frame with its own origin needs permission to play sound after a click in the editor.
-  // Set here since this React version drops the attribute. Takes effect when the frame reloads, before each run.
+  // Set here since this React version drops the attribute. Takes effect when the frame loads again, see needsReload.
   private def setCodeFrame(frame: dom.raw.HTMLIFrameElement): Unit = {
     resultRef = frame
     if (frame != null) frame.setAttribute("allow", "autoplay *; fullscreen *; gamepad *")
+  }
+
+  /** True once for each new code frame: its first load began before it had its permissions. */
+  private def needsReload(frame: HTMLIFrameElement): Boolean = {
+    val needed = frame.hasAttribute("allow") && !frame.hasAttribute("data-reloaded")
+    if (needed) frame.setAttribute("data-reloaded", "true")
+    needed
   }
 
   case class EditorBinding(name: String, keys: String, action: () => Any)
@@ -137,10 +144,12 @@ object FiddleEditor {
             div(cls := "editor")(
               div.ref(editorRef = _)(id := "editor")
             ),
+            // The keys give each kind of output a frame of its own. A frame that is reused doesn't load again,
+            // and then the program that waits for it never starts.
             state.outputData match {
               case data: CompilerData =>
                 def allowFullScreen = VdomAttr("allowFullScreen")
-                div(cls := "output")(
+                div(key := "code", cls := "output")(
                   CompileStatus(state.status, state.compilingSince),
                   iframe.ref(setCodeFrame)(
                     id := "resultframe",
@@ -157,7 +166,7 @@ object FiddleEditor {
                     src := s"/resultframe?theme=light"
                   )
                 )
-              case UserFiddleData(fiddles) =>
+              case UserFiddleData(fiddles, local, _) =>
                 val libMap = props
                   .data()
                   .available
@@ -165,9 +174,17 @@ object FiddleEditor {
                     Library.stringify(lib) -> lib.name
                   }
                   .toMap
-                div(cls := "output")(
+                div(key := "list", cls := "output")(
                   div(id := "output")(
+                    div(cls := "ui basic button", onClick --> props.dispatch(CloseUserFiddles))(
+                      Messages("ui.closeFiddles")),
                     h1(Messages("ui.myFiddles")),
+                    p(cls := "local-fiddles")(Messages("ui.localFiddles")).when(local),
+                    div(
+                      cls := "ui basic button",
+                      onClick --> CallbackTo(dom.window.confirm(Messages("ui.clearLocalFiddlesConfirm")))
+                        .flatMap(yes => props.dispatch(ClearLocalFiddles).when_(yes))
+                    )(Messages("ui.clearLocalFiddles")).when(local && fiddles.nonEmpty),
                     if (fiddles.isEmpty) {
                       p(Messages("ui.noFiddles"))
                     } else {
@@ -215,7 +232,7 @@ object FiddleEditor {
                   )
                 )
               case ScalaFiddleHelp(url) =>
-                div(cls := "output")(
+                div(key := "help", cls := "output")(
                   iframe.ref(resultRef = _)(
                     id := "resultframe",
                     onLoad ==> frameLoaded,
@@ -268,10 +285,14 @@ object FiddleEditor {
     def frameLoaded(e: SyntheticEvent[HTMLIFrameElement]): Callback = Callback {
       val frame = e.target
       // println("Frame loaded")
-      frameReady = true
-      // send pending messages
-      pendingMessages.reverse.foreach(msg => frame.contentWindow.postMessage(msg, "*"))
-      pendingMessages = Nil
+      if (needsReload(frame))
+        frame.src = frame.src
+      else {
+        frameReady = true
+        // send pending messages
+        pendingMessages.reverse.foreach(msg => frame.contentWindow.postMessage(msg, "*"))
+        pendingMessages = Nil
+      }
     }
 
     def updated: Callback = {
