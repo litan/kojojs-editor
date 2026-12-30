@@ -34,7 +34,7 @@ object UserLogin {
       }
     }
 
-    /** For everybody: without log in, the list is in the browser. */
+    /** For everybody: programs saved without log in are listed in the browser. */
     private def myFiddles: VdomElement =
       div(cls := "ui basic button", onClick --> Callback(AppCircuit.dispatch(LoadUserFiddles)))(
         Icon.list,
