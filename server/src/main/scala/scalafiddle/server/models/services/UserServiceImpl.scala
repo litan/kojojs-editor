@@ -59,7 +59,7 @@ class UserServiceImpl @Inject()(@Named("persistence") persistence: ActorRef) ext
     * @return The user for whom the profile was saved.
     */
   override def save(profile: CommonSocialProfile): Future[User] = {
-    log.debug(s"User $profile logged in")
+    log.info(s"A user logged in with ${profile.loginInfo.providerID}")
     val user = User(UUID.randomUUID().toString,
                     profile.loginInfo,
                     profile.firstName,
