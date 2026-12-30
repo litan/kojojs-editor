@@ -88,6 +88,7 @@ object ScalaFiddleConfig extends js.Object {
   val hostName: String                = js.native
   val hostURL: String                 = js.native
   val sourceURL: String               = js.native
+  val notice: String                  = js.native
   val scalaVersions: js.Array[String] = js.native
 }
 
