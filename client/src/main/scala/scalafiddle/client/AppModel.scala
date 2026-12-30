@@ -27,10 +27,14 @@ case class CompilerData(
     log: String
 ) extends OutputData
 
-/** @param local the list is from this browser, not from the user's account */
+/**
+  * @param local the list is from this browser, not from the user's account
+  * @param before what the list covers, shown again when the list is closed
+  */
 case class UserFiddleData(
     fiddles: Seq[FiddleVersions],
-    local: Boolean
+    local: Boolean,
+    before: OutputData
 ) extends OutputData
 
 case class ScalaFiddleHelp(url: String) extends OutputData
