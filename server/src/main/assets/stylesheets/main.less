@@ -204,18 +204,51 @@ body {
         }
       }
 
-      > div > .label {
-        margin: 0;
+      > div > .compile-status {
         position: absolute;
-        top: 5px;
-        right: 5px;
-        padding: 0.5em;
-        background-color: rgba(230, 230, 230, 0.8);
-        border-radius: .3rem;
-        color: #aaa;
+        top: 0;
+        right: 0;
+        max-width: 100%;
+        padding: 0.4em 0.8em;
         z-index: 15;
-        text-align: right;
-        font-size: 0.8em;
+        pointer-events: none;
+
+        &.working {
+          background-color: #ffd900;
+          color: #000;
+          font-weight: bold;
+        }
+
+        &.failed {
+          background-color: #b00020;
+          color: #fff;
+          font-weight: bold;
+        }
+
+        &.done {
+          background-color: #a6eba6;
+          color: #000;
+        }
+
+        .hint {
+          font-weight: normal;
+        }
+
+        .spinner {
+          display: inline-block;
+          width: 1em;
+          height: 1em;
+          margin-right: 0.5em;
+          vertical-align: -0.15em;
+          border: 0.2em solid rgba(0, 0, 0, 0.25);
+          border-top-color: #000;
+          border-radius: 50%;
+          animation: compile-spin 0.9s linear infinite;
+
+          @media (prefers-reduced-motion: reduce) {
+            animation: none;
+          }
+        }
       }
 
       > div > .optionsmenu {
@@ -234,6 +267,12 @@ body {
         font-size: 1em !important;
       }
     }
+  }
+}
+
+@keyframes compile-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
