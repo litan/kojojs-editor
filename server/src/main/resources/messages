@@ -5,6 +5,8 @@ ui.stopReload=Stop/Reload
 ui.save=Save
 ui.update=Update
 ui.fork=Fork
+ui.find=Find
+ui.findHint=Find and replace in the program (Ctrl+F)
 ui.help=Help / Docs
 ui.signOut=Sign out
 ui.signIn=Sign in
@@ -32,6 +34,16 @@ ui.embed.vertical=Vertical
 ui.embed.split=Split
 ui.embed.code=Embed code
 ui.embed.preview=Preview
+ui.status.compiling=Compiling…
+ui.status.seconds={0} s
+ui.status.longWait=Many may be compiling right now. Please wait, the server is working on it.
+ui.status.running=Running…
+ui.status.error=Error
+ui.status.result=Ready
+ui.status.offline=No network connection
+ui.error.timeout=The server didn't answer within {0} seconds. Press Run to try again.
+ui.error.noContact=Can't reach the server. Check your network connection and press Run to try again.
+ui.error.server=The server had a problem (code {0}). Press Run to try again.
 
 # The account pages, made on the server. An apostrophe must be written twice here, or as ’
 ui.account=Account

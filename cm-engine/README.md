@@ -40,7 +40,11 @@ Versions are pinned in `package.json` and `package-lock.json`. `node_modules/` i
 | `setAnnotations([{row, col, text, type}])`, `clearAnnotations()` | compiler messages; `type` is `"error"`, `"warning"` or `"info"` |
 | `setCompleter(f)` | `f(row, col, prefix, callback)`; call `callback([{name, value}])` with `name` the signature and `value` the name to insert |
 | `complete()` | open the completion list |
+| `find()` | open the search panel, with the search field focused |
 | `undo()`, `_view` | for tests and debugging; the Scala side does not use them |
+
+Search and replace are CodeMirror's own panel, at the top of the editor: Ctrl/Cmd-F opens it, Ctrl-H
+(Cmd-Alt-F on macOS) opens it in the replace field, as in Ace, and Escape closes it.
 
 Two decisions worth knowing:
 

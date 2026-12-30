@@ -55,6 +55,16 @@ object JsVal {
   }
 }
 
+object LocalTime {
+
+  /** The user's own time as YYYY-MM-DD@HH:MM:SS, the same in all browsers and languages. */
+  def format(d: js.Date): String = {
+    def two(n: Double) = f"${n.toInt}%02d"
+    s"${d.getFullYear().toInt}-${two(d.getMonth() + 1)}-${two(d.getDate())}" +
+      s"@${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}"
+  }
+}
+
 @JSGlobal("Zlib.Gzip")
 @js.native
 class Gzip(data: js.Array[Byte]) extends js.Object {

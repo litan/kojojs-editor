@@ -7,26 +7,14 @@ import scalafiddle.shared._
 
 case class EditorAnnotation(row: Int, col: Int, text: Seq[String], tpe: String)
 
-sealed trait CompilerStatus {
-  def show: String
-}
+sealed trait CompilerStatus
 
 object CompilerStatus {
-  case object Result extends CompilerStatus {
-    val show = "RESULT"
-  }
-  case object Compiling extends CompilerStatus {
-    val show = "COMPILING"
-  }
-  case object Compiled extends CompilerStatus {
-    val show = "COMPILED"
-  }
-  case object Running extends CompilerStatus {
-    val show = "RUNNING"
-  }
-  case object Error extends CompilerStatus {
-    val show = "ERROR"
-  }
+  case object Result    extends CompilerStatus
+  case object Compiling extends CompilerStatus
+  case object Compiled  extends CompilerStatus
+  case object Running   extends CompilerStatus
+  case object Error     extends CompilerStatus
 }
 
 sealed trait OutputData

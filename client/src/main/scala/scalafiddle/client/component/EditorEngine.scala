@@ -23,6 +23,9 @@ trait EditorEngine {
   def clearAnnotations(): Unit
   def setCompleter(f: EditorEngine.Completer): Unit
   def complete(): Unit
+
+  /** Opens the editor's own search box, as Ctrl-F does. */
+  def find(): Unit
 }
 
 object EditorEngine {
@@ -218,6 +221,7 @@ class AceEngine(el: dom.raw.HTMLElement) extends EditorEngine {
     // needed for firefox on mac
     editor.completer.cancelContextMenu()
   }
+  def find(): Unit = editor.execCommand("find")
 }
 
 /** CodeMirror 6: wraps what `window.EditorEngine.create` returns (cm-engine/facade.js). Every name is the same there. */
@@ -250,4 +254,5 @@ class CmEngine(m: Dyn) extends EditorEngine {
     m.setCompleter(g)
   }
   def complete(): Unit = m.complete()
+  def find(): Unit     = m.find()
 }

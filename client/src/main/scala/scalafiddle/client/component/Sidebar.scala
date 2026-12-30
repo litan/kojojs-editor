@@ -86,7 +86,7 @@ object Sidebar {
           ),
         ),
         div(cls := "bottom")(
-          div(cls := "ui icon basic button toggle", onClick ==> { (e: ReactEventFromHtml) =>
+          div(cls := "ui icon blue button toggle", onClick ==> { (e: ReactEventFromHtml) =>
             Callback {
               sideBarRef.classList.toggle("folded")
             } >> $.modState(s => s.copy(isOpen = !state.isOpen))

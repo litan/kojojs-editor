@@ -57,7 +57,7 @@ class ApiService(persistence: ActorRef, user: Option[User], _loginProviders: Seq
               case (id, versions) =>
                 val latest = versions.last
                 FiddleVersions(id, latest.name, latest.libraries, latest.version, latest.created)
-            }
+            }.sortBy(-_.updated) // latest change first
           case Failure(e) =>
             Seq.empty
         }

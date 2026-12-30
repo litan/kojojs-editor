@@ -40,6 +40,7 @@ object FiddleEditor {
   case class State(
       outputData: OutputData,
       status: CompilerStatus,
+      compilingSince: Double = 0,
       showTemplate: Boolean = false,
       preCode: List[String] = Nil,
       mainCode: List[String] = Nil,
@@ -117,7 +118,10 @@ object FiddleEditor {
               Messages("ui.update")).when(showUpdate),
             div(cls := "ui basic button", onClick --> props.dispatch(ForkFiddle(reconstructSource(state))))(
               Icon.codeFork,
-              Messages("ui.fork")).when(fiddleHasId)
+              Messages("ui.fork")).when(fiddleHasId),
+            div(cls := "ui basic button", title := Messages("ui.findHint"), onClick --> Callback(editor.find()))(
+              Icon.search,
+              Messages("ui.find"))
           ),
           div(cls := "right")(
             div(cls := "ui basic button")(
@@ -137,7 +141,7 @@ object FiddleEditor {
               case data: CompilerData =>
                 def allowFullScreen = VdomAttr("allowFullScreen")
                 div(cls := "output")(
-                  div(cls := "label", state.status.show),
+                  CompileStatus(state.status, state.compilingSince),
                   iframe.ref(setCodeFrame)(
                     id := "resultframe",
                     onLoad ==> frameLoaded,
@@ -191,7 +195,7 @@ object FiddleEditor {
                                 td(fLink(fiddle.latestVersion)(fiddle.id)),
                                 td(fLink(fiddle.latestVersion)(if (fiddle.name.isEmpty) "<no name>" else fiddle.name)),
                                 td(versions),
-                                td(new js.Date(fiddle.updated).toLocaleString()),
+                                td(cls := "time", LocalTime.format(new js.Date(fiddle.updated))),
                                 td(fiddle.libraries.flatMap(libMap.get).mkString(", "))
                               )
                           }
@@ -555,6 +559,8 @@ object FiddleEditor {
       data() match {
         case compilerData: CompilerData =>
           clearResult()
+          if (compilerData.status == CompilerStatus.Compiling)
+            $.modState(s => s.copy(compilingSince = js.Date.now())).runNow()
 
           // show error messages, if any
           editor.clearAnnotations()

@@ -35,6 +35,21 @@ case object LoadUserFiddles extends Action
 
 case class UserFiddlesUpdated(fiddles: Seq[FiddleVersions]) extends Action
 
+object CompilerHandler {
+
+  /** Milliseconds. The compiler server answers within 30 s, also when it has to give up. */
+  val Timeout = 40000
+
+  /** What to tell the user when a compilation gives no result. Status 0 is no answer at all. */
+  def explain(status: Int, text: String, waited: Long): String = status match {
+    case 0 if waited >= Timeout => Messages("ui.error.timeout", Timeout / 1000)
+    case 0                      => Messages("ui.error.noContact")
+    // 400: from the compiler server, such as all compilers being busy. 429: too many requests
+    case 400 | 429 if text.nonEmpty => text
+    case _                          => Messages("ui.error.server", status)
+  }
+}
+
 class CompilerHandler[M](modelRW: ModelRW[M, OutputData]) extends ActionHandler(modelRW) {
 
   case class CompilationResponse(jsCode: Option[String], annotations: Seq[EditorAnnotation], log: String)
@@ -70,7 +85,8 @@ class CompilerHandler[M](modelRW: ModelRW[M, OutputData]) extends ActionHandler(
       val effect = Ajax
         .post(
           url = s"${ScalaFiddleConfig.compilerURL}/compile?opt=${optimization.flag}",
-          data = source
+          data = source,
+          timeout = CompilerHandler.Timeout
         )
         .map { request =>
           read[CompilationResponse](request.responseText) match {
@@ -83,12 +99,7 @@ class CompilerHandler[M](modelRW: ModelRW[M, OutputData]) extends ActionHandler(
           }
         } recover {
         case e: dom.ext.AjaxException =>
-          e.xhr.status match {
-            case 400 =>
-              ServerError(e.xhr.responseText)
-            case x =>
-              ServerError(s"Server responded with $x: ${e.xhr.responseText}")
-          }
+          ServerError(CompilerHandler.explain(e.xhr.status, e.xhr.responseText, System.currentTimeMillis() - startTime))
         case e: Throwable =>
           ServerError(s"Unknown error while compiling")
       }

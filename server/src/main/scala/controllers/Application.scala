@@ -36,6 +36,10 @@ object Router extends autowire.Server[ujson.Value, Reader, Writer] {
 
 object Application {
 
+  /** For pages that refer to assets by their versioned names. Those names change with a new build and the old ones are gone,
+    * so the browser has to ask for the page each time. The assets themselves can be cached. */
+  val pageCache = "no-cache"
+
   /** Programs run in the result frame. Keep it apart from the editor's origin, however it is opened.
     * Windows that a program opens stay in the sandbox too. */
   val resultFramePolicy = "sandbox allow-scripts allow-popups allow-modals"
@@ -138,7 +142,7 @@ class Application @Inject()(
       case Success(fd) =>
         val fdJson = Application.jsonForScript(write(fd))
         val page = Ok(views.html.index("Kojo Fiddle", fdJson, if (fiddleId.nonEmpty) Some(s"$fiddleId/$version") else None, messagesJson(lang), editorOptions(lang)))
-          .withHeaders(CACHE_CONTROL -> "max-age=3600")
+          .withHeaders(CACHE_CONTROL -> Application.pageCache)
         // remember an explicit ?lang= in the language cookie
         if (request.getQueryString("lang").isDefined) messagesApi.setLang(page, lang) else page
       case Failure(ex) =>
@@ -234,7 +238,7 @@ class Application @Inject()(
 
   def resultFrame = Action { request =>
     Ok(views.html.resultframe())
-      .withHeaders(CACHE_CONTROL -> "max-age=3600", "Content-Security-Policy" -> Application.resultFramePolicy)
+      .withHeaders(CACHE_CONTROL -> Application.pageCache, "Content-Security-Policy" -> Application.resultFramePolicy)
   }
 
   val loginProviders = config.get[Seq[String]]("scalafiddle.loginProviders").map(AllLoginProviders.providers)
