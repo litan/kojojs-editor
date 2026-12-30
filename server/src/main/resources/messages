@@ -14,6 +14,7 @@ ui.signInWith=Sign in with {0}
 ui.loginProviders=Login providers
 ui.myFiddles=My fiddles
 ui.noFiddles=No fiddles stored
+ui.closeFiddles=Close
 ui.localFiddles=You are not logged in. These are the programs that were saved in this browser. The list is only here, so keep the links to the programs you want to find from another computer.
 ui.clearLocalFiddles=Clear the list
 ui.clearLocalFiddlesConfirm=Clear the list in this browser? The programs are not removed, but you need their links to find them again.
