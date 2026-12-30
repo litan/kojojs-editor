@@ -122,4 +122,17 @@ class UpdateFiddleSpec extends AnyWordSpec with Matchers with BeforeAndAfterAll 
       FiddleOwnership.mayUpdate("github:owner", "anonymous") shouldBe false
     }
   }
+
+  "The list of a user's fiddles" should {
+    "have the latest change first" in {
+      val owner = api(Some(user("lister")))
+      val ids = (1 to 8).map { i =>
+        Thread.sleep(5)
+        await(owner.save(fiddle(s"// $i", None))).toOption.get.id
+      }
+      Thread.sleep(5)
+      await(owner.update(fiddle("// changed", None), ids(2))).isRight shouldBe true
+      await(owner.listFiddles()).map(_.id) shouldBe ids(2) +: ids.patch(2, Nil, 1).reverse
+    }
+  }
 }

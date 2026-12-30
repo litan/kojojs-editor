@@ -16,6 +16,8 @@
 .lato(700, italic);
 
 @mobile: ~"(max-width: 1280px)";
+@narrow: ~"(max-width: 900px)";
+@phone: ~"(max-width: 600px)";
 
 html,
 body,
@@ -83,13 +85,8 @@ body {
         overflow: visible;
         align-items: center;
 
-        > div > .username {
+        > .username {
           margin-right: 10px;
-          cursor: pointer;
-
-          &:hover {
-            text-decoration: underline;
-          }
         }
       }
       > * > .login {
@@ -383,6 +380,60 @@ i.icon {
 
 .fiddle-list {
   font-family: 'Lato', 'Helvetica Neue', Arial, Helvetica, sans-serif;
+
+  td.time {
+    white-space: nowrap;
+  }
+}
+
+// When the buttons don't fit in one row the header and the footer take the rows they need, so that every button can be reached
+@media @narrow {
+  .full-screen {
+    > header,
+    > footer {
+      height: auto;
+      min-height: 45px;
+      min-width: 0;
+      flex-wrap: wrap;
+
+      > .left,
+      > .right {
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+      }
+
+      > .right > .userinfo {
+        flex-wrap: wrap;
+      }
+    }
+
+    > header {
+      min-height: 55px;
+      justify-content: space-between;
+    }
+  }
+}
+
+@media @phone {
+  .full-screen {
+    > header,
+    > footer {
+      .ui.button,
+      .ui.label {
+        margin: 2px;
+        padding: 0.6em 0.7em;
+        font-size: 0.85rem;
+      }
+    }
+
+    > header > .left > .logo {
+      margin: 0 5px;
+
+      > * > img {
+        height: 28px;
+      }
+    }
+  }
 }
 
 #fiddle-container {
