@@ -85,6 +85,9 @@ object ScalaFiddleConfig extends js.Object {
   val helpURL: String                 = js.native
   val messages: js.Dictionary[String] = js.native
   val editorOptions: js.Dynamic       = js.native
+  val hostName: String                = js.native
+  val hostURL: String                 = js.native
+  val sourceURL: String               = js.native
   val scalaVersions: js.Array[String] = js.native
 }
 

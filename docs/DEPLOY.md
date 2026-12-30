@@ -79,6 +79,9 @@ silhouette {
 
 The default keys are public, in this repository. With them, anyone can make a valid session.
 
+The bottom of the page says who hosts it. Give your own `scalafiddle.hostName` and `scalafiddle.hostURL`, or an empty name to leave it out.
+If you run a changed version, `scalafiddle.sourceURL = "https://..."` adds a link to its source code there.
+
 The router and the compilers read environment variables. Put them in `/etc/kojo/kojo.env`, also readable only by those who need it:
 
 ```

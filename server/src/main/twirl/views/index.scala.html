@@ -45,6 +45,9 @@
           cfg.messages = @Html(messages);
           cfg.editorOptions = @Html(editorOptions);
           cfg.helpURL = "@config.get[String]("scalafiddle.helpURL")";
+          cfg.hostName = @Html(play.api.libs.json.Json.toJson(config.get[String]("scalafiddle.hostName")).toString);
+          cfg.hostURL = "@config.get[String]("scalafiddle.hostURL")";
+          cfg.sourceURL ="@config.get[String]("scalafiddle.sourceURL")";
           cfg.scalaVersions = @Html(config.get[Seq[String]]("scalafiddle.scalaVersions").mkString("[\"","\",\"","\"]"));
           window.ScalaFiddleConfig = cfg;
           window.ScalaFiddleData = @Html(fiddleData);
